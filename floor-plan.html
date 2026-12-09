@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<!--
+  Floor Plan — draw 2D floor plans with dimensions and room areas, in your browser. Works offline. Nothing is uploaded.
+
+  MIT License
+  Copyright (c) 2026 Instant Solver Lab
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+  to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+  The above copyright notice and this permission notice shall be included in all copies or substantial portions
+  of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+  THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+  TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'">
+<title>Floor Plan — 2D plans with dimensions and areas, offline</title>
+<meta name="description" content="Draw 2D floor plans with rooms, walls, doors, windows and furniture. See every length and room area as you draw. Print to scale or export PNG, SVG and CSV. Free, private, works offline.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b4c7e'/%3E%3Cpath d='M7 7h18v18H7zM7 16h9v9M16 7v5' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>:root{--ink:#1d2330;--mut:#6b7280;--line:#e2e6ec;--bg:#f6f7f9;--acc:#2b4c7e;--acc2:#228be6;--dan:#c92a2a;--f:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:var(--f);color:var(--ink);background:var(--bg);font-size:14px;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit;color:inherit}
+.muted{color:var(--mut)}.small{font-size:12px}
+#app{display:grid;grid-template-columns:auto 1fr 0;grid-template-rows:52px 1fr;height:100vh;height:100dvh}
+#app.panel-open{grid-template-columns:auto 1fr 290px}
+#topbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 10px;background:#fff;border-bottom:1px solid var(--line);min-width:0}
+.brand{display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px;border-radius:8px;text-align:left}
+.brand:hover{background:var(--bg)}
+.brand-mark{width:32px;height:32px;border-radius:8px;background:var(--acc);display:grid;place-items:center;flex:none}
+.brand-mark svg{width:24px;height:24px}.brand-mark.big{width:52px;height:52px;border-radius:12px}.brand-mark.big svg{width:38px;height:38px}
+.brand-txt{display:flex;flex-direction:column;line-height:1.15}.brand-txt b{font-size:15px}.brand-txt span{font-size:11px;color:var(--mut)}
+.plan-name{border:1px solid transparent;background:none;padding:5px 8px;border-radius:7px;font-weight:600;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan-name:hover{border-color:var(--line)}
+.saved{white-space:nowrap}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:4px}
+.ib{width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:17px;line-height:1;display:grid;place-items:center;flex:none}
+.ib:hover:not(:disabled){background:var(--bg)}.ib:disabled{opacity:.35;cursor:default}
+.zoomv{font-size:11px;color:var(--mut);min-width:46px;text-align:center}
+.btn{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--bg)}.btn.sm{padding:6px 10px;font-size:13px}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}.btn.primary:hover{background:#213b63}
+.btn.danger{color:var(--dan)}.danger-fill{background:var(--dan)!important;border-color:var(--dan)!important;color:#fff}
+.menu-wrap{position:relative}
+.menu{display:none;position:absolute;right:0;top:40px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:6px;z-index:30;min-width:260px}
+.menu.show{display:block}.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px}
+.menu button:hover{background:var(--bg)}.menu hr{border:0;border-top:1px solid var(--line);margin:5px 0}
+#tools{grid-row:2;display:flex;flex-direction:column;gap:2px;padding:6px;background:#fff;border-right:1px solid var(--line);overflow-y:auto;z-index:5}
+#tools button{width:62px;border:0;background:none;border-radius:8px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#495057}
+#tools button:hover{background:var(--bg)}
+#tools button.on{background:#e7eef8;color:var(--acc)}
+#tools svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#tools [data-tool=select] svg{fill:currentColor;stroke:none}
+#canvas{grid-row:2;position:relative;overflow:hidden;background:#fbfcfd;touch-action:none;user-select:none;-webkit-user-select:none}
+#svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#canvas[data-tool=select]{cursor:default}#canvas:not([data-tool=select]){cursor:crosshair}
+.floor{stroke:none;cursor:move}.floor.sel{fill-opacity:.85}
+.wallband{fill:#343a40;cursor:move}.wallband.sel{fill:#1c7ed6}
+.opening{cursor:ew-resize}
+.jamb{stroke:#343a40;stroke-width:1.2px;fill:none;vector-effect:non-scaling-stroke}
+.win{stroke:#1c7ed6;stroke-width:1.2px;vector-effect:non-scaling-stroke;fill:none}
+.leaf{stroke:#343a40;stroke-width:1.6px;vector-effect:non-scaling-stroke;fill:none}
+.swing{stroke:#868e96;stroke-width:1px;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;fill:none}
+.opening.sel .leaf,.opening.sel .win{stroke:#228be6}
+.furn{cursor:move}
+.rlabel{pointer-events:none}.edgedim{fill:#495057;pointer-events:none}
+.tlabel{fill:var(--ink);cursor:move}.tlabel.sel{fill:#1c7ed6}
+.dim{cursor:move}.dim .ext{stroke:#74c0fc;stroke-width:1px;vector-effect:non-scaling-stroke}
+.dim .dline{stroke:#1c7ed6;stroke-width:1.2px;vector-effect:non-scaling-stroke;fill:none}
+.dim.sel .dline{stroke-width:2.4px}
+.handle{fill:#fff;stroke:#228be6;stroke-width:1.6px;vector-effect:non-scaling-stroke;cursor:grab}
+.handle.rot{fill:#228be6}.rotline{stroke:#228be6;stroke-width:1px;vector-effect:non-scaling-stroke;stroke-dasharray:3 3}
+.draft{fill:rgba(34,139,230,.08);stroke:#228be6;stroke-width:1.6px;vector-effect:non-scaling-stroke;stroke-dasharray:6 4;pointer-events:none}
+.draft.thick{fill:none;stroke-dasharray:none;stroke:rgba(34,139,230,.55);vector-effect:none;stroke-linecap:butt}
+.draft.cal{stroke:#e8590c}
+.draftwall{fill:rgba(52,58,64,.45);pointer-events:none}
+.closer{fill:rgba(34,139,230,.25);stroke:#228be6;stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:none}
+.snapdot{fill:none;stroke:#e8590c;stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:none}
+.tip{pointer-events:none}.tip rect{fill:#1d2330;opacity:.88}.tip text{fill:#fff;font-weight:600}
+.hint{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;background:rgba(29,35,48,.82);color:#fff;font-size:12px;padding:6px 12px;border-radius:20px;pointer-events:none;max-width:calc(100% - 24px);text-align:center}
+.typed{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#fff;border:2px solid var(--acc2);color:var(--ink);font-size:18px;font-weight:700;padding:6px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.typed[hidden]{display:none}
+#panel{grid-row:2;grid-column:3;background:#fff;border-left:1px solid var(--line);overflow-y:auto;padding:4px 14px 14px;min-width:0}
+#app:not(.panel-open) #panel{display:none}
+#panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:16px 0 8px}
+.fl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);margin-bottom:10px}
+.fl input,.fl select{border:1px solid var(--line);border-radius:7px;padding:7px 9px;color:var(--ink);font-size:14px;background:#fff;width:100%}
+.fl input:focus,.fl select:focus,.side input:focus{outline:2px solid #a5d8ff;border-color:var(--acc2)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.check{display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0 10px}
+.stat{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
+.stat b{font-size:15px}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.sws{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 10px}
+.sw{width:26px;height:26px;border-radius:6px;border:1px solid #ced4da}.sw.on{outline:2px solid var(--acc2);outline-offset:1px}
+.sides summary{cursor:pointer;font-size:13px;font-weight:600;margin:6px 0}
+.side{display:flex;align-items:center;gap:8px;margin:4px 0}.side span{width:52px;font-size:12px;color:var(--mut)}
+.side input{flex:1;border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:0}
+table.rooms{width:100%;border-collapse:collapse;font-size:13px}
+table.rooms td{padding:6px 4px;border-bottom:1px solid var(--line)}
+table.rooms tr[data-id]{cursor:pointer}table.rooms tr[data-id]:hover,table.rooms tr.on{background:#e7f5ff}
+table.rooms .r{text-align:right;white-space:nowrap}table.rooms .tot td{font-weight:700;border-bottom:0}
+.foot{margin-top:18px}
+.drawer{display:none;position:fixed;left:76px;top:60px;bottom:8px;width:320px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.15);overflow-y:auto;z-index:20;padding:8px 10px}
+.drawer.show{display:block}
+.lg-h{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:10px 4px 6px}
+.lg-items{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.li{border:1px solid transparent;background:none;border-radius:8px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#495057;min-height:84px;justify-content:flex-end}
+.li:hover{background:var(--bg);border-color:var(--line)}
+.li svg{max-width:62px;max-height:56px;overflow:visible}
+#home{display:none;position:fixed;inset:0;background:rgba(246,247,249,.97);z-index:40;overflow-y:auto}
+#home.show{display:block}
+.home-in{max-width:820px;margin:0 auto;padding:40px 20px}
+.home-head{display:flex;gap:16px;align-items:center}.home-head h1{margin:0;font-size:28px}.home-head p{margin:4px 0 0}
+.home-head .ib{margin-left:auto;align-self:flex-start}
+.starts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:28px 0}
+.start{border:1px solid var(--line);background:#fff;border-radius:12px;padding:18px;text-align:left;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.start:hover{border-color:var(--acc);box-shadow:0 4px 14px rgba(43,76,126,.12)}.start b{font-size:15px}.start span{color:var(--mut);font-size:13px}
+.home-list-h{display:flex;align-items:center;justify-content:space-between}.home-list-h h2{font-size:16px;margin:0}
+#plan-list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.pc{display:flex;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px}
+.pc .open{flex:1;border:0;background:none;text-align:left;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.pc-act{display:flex;gap:2px;padding-right:8px}.pc-act button{border:0;background:none;padding:8px;border-radius:6px;font-size:15px}.pc-act button:hover{background:var(--bg)}
+#modal{display:none;position:fixed;inset:0;background:rgba(15,20,30,.45);z-index:60;align-items:center;justify-content:center;padding:16px}
+#modal.show{display:flex}
+.dlg{background:#fff;border-radius:14px;padding:20px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.25);max-height:90vh;overflow:auto}
+.dlg.wide{max-width:640px}.dlg h2{margin:0 0 12px;font-size:18px}
+.dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.keys{border-collapse:collapse;font-size:13px}.keys td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}.keys td:first-child{white-space:nowrap}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;z-index:80;max-width:calc(100% - 32px);font-size:13px}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#print-root{display:none}
+@media (max-width:760px){
+  #app,#app.panel-open{grid-template-columns:1fr;grid-template-rows:52px 1fr auto}
+  #tools{grid-row:3;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid var(--line);padding:4px calc(4px + env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom))}
+  #tools button{flex:none;width:58px}
+  #canvas{grid-row:2}
+  #panel{position:fixed;left:0;right:0;bottom:66px;max-height:46vh;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.12);z-index:15}
+  .brand-txt,.saved,.hide-s{display:none}
+  .plan-name{max-width:34vw}
+  .drawer{left:8px;right:8px;width:auto;top:60px;bottom:74px}
+  .starts{grid-template-columns:1fr}
+  .hint{bottom:8px;font-size:11px}
+  .tb-right{gap:3px}
+}
+@media print{
+  html,body{overflow:visible;height:auto;background:#fff}
+  body>*:not(#print-root){display:none!important}
+  #print-root{display:block;font-family:var(--f);color:#000}
+  .pr-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px}
+  .pr-head h1{font-size:18px;margin:0 0 2px}.pr-meta{text-align:right;font-size:11px}
+  .pr-plan{text-align:center}.pr-plan svg{display:inline-block}
+  .pr-rooms{font-size:10px;border-collapse:collapse;margin-top:6px;columns:3}.pr-rooms td{padding:2px 12px 2px 0}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button class="brand" data-cmd="home" title="All plans"><span class="brand-mark"><svg viewBox="0 0 32 32"><path d="M7 7h18v18H7zM7 16h9v9M16 7v5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></svg></span><span class="brand-txt"><b>Floor Plan</b><span>Private. Works offline.</span></span></button>
+    <button id="plan-name" class="plan-name" title="Plan settings"></button>
+    <span id="saved" class="saved muted small"></span>
+    <div class="tb-right">
+      <button class="ib" id="undo" data-cmd="undo" title="Undo (Ctrl+Z)">↶</button>
+      <button class="ib" id="redo" data-cmd="redo" title="Redo (Ctrl+Shift+Z)">↷</button>
+      <button class="ib hide-s" data-cmd="zout" title="Zoom out">−</button>
+      <span id="zoom-v" class="zoomv hide-s"></span>
+      <button class="ib hide-s" data-cmd="zin" title="Zoom in">+</button>
+      <button class="ib" data-cmd="fit" title="Fit plan to screen (Ctrl+0)">⤢</button>
+      <button class="ib" data-cmd="help" title="How to draw">?</button>
+      <div class="menu-wrap"><button class="btn primary sm" data-cmd="export">Export ▾</button>
+        <div id="export-menu" class="menu">
+          <button data-x="pdf:0">Print / PDF, fitted to page</button>
+          <button data-x="pdf:48">Print / PDF at ¼″ = 1′</button>
+          <button data-x="pdf:96">Print / PDF at ⅛″ = 1′</button>
+          <button data-x="pdf:50">Print / PDF at 1:50</button>
+          <button data-x="pdf:100">Print / PDF at 1:100</button>
+          <hr><button data-x="png">Picture (PNG)</button><button data-x="svg">Drawing (SVG)</button><button data-x="csv">Room schedule (CSV)</button><button data-x="json">Plan file to reopen later (.json)</button>
+        </div></div>
+      <button class="ib" data-cmd="panel" title="Show or hide the side panel">☰</button>
+    </div>
+  </header>
+  <nav id="tools">
+    <button data-tool="select" class="on" title="Select and move (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></svg><span>Select</span></button>
+    <button data-tool="room" title="Rectangle room (R)"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14"/></svg><span>Room</span></button>
+    <button data-tool="poly" title="Room of any shape (P)"><svg viewBox="0 0 24 24"><path d="M4 5h10v6h6v8H4z"/></svg><span>Shape</span></button>
+    <button data-tool="wall" title="Wall (W)"><svg viewBox="0 0 24 24"><path d="M3 18L21 6" stroke-width="4"/></svg><span>Wall</span></button>
+    <button data-tool="door" title="Door (D)"><svg viewBox="0 0 24 24"><path d="M5 20h14M6 20V6M6 6a14 14 0 0 1 14 14" /></svg><span>Door</span></button>
+    <button data-tool="window" title="Window (N)"><svg viewBox="0 0 24 24"><path d="M3 9h18v6H3zM3 12h18"/></svg><span>Window</span></button>
+    <button data-tool="opening" title="Opening without a door"><svg viewBox="0 0 24 24"><path d="M3 12h5M16 12h5M8 8v8M16 8v8"/></svg><span>Opening</span></button>
+    <button data-drawer="library" title="Furniture and fixtures"><svg viewBox="0 0 24 24"><path d="M4 11h16v6H4zM6 11V7h12v4M6 17v2M18 17v2"/></svg><span>Furniture</span></button>
+    <button data-tool="dim" title="Measure / dimension (M)"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 8v8M21 8v8M6 10l-3 2 3 2M18 10l3 2-3 2"/></svg><span>Measure</span></button>
+    <button data-tool="text" title="Label (T)"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg><span>Label</span></button>
+  </nav>
+  <div id="library" class="drawer"></div>
+  <div id="canvas" data-tool="select">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="grid-small" patternUnits="userSpaceOnUse" width="10" height="10"><path d="" fill="none" stroke="#e9edf2" stroke-width="1"/></pattern>
+        <pattern id="grid-big" patternUnits="userSpaceOnUse" width="100" height="100"><path d="" fill="none" stroke="#d3dae3" stroke-width="1"/></pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#grid-small)"/><rect width="100%" height="100%" fill="url(#grid-big)"/>
+      <g id="vp"></g>
+    </svg>
+    <div id="hint" class="hint"></div>
+    <div id="typed" class="typed" hidden></div>
+  </div>
+  <aside id="panel"><div id="props"></div><div id="summary"></div><p class="foot muted small">Plans stay in this browser on this device. Nothing is uploaded. Free and open source (MIT).</p></aside>
+</div>
+<div id="home"><div class="home-in">
+  <div class="home-head"><span class="brand-mark big"><svg viewBox="0 0 32 32"><path d="M7 7h18v18H7zM7 16h9v9M16 7v5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></svg></span><div><h1>Floor Plan</h1><p class="muted">Draw rooms to size and see every length and area as you go. Your plans stay on this device.</p></div><button class="ib" id="home-close" title="Close">✕</button></div>
+  <div class="starts"><button class="start" id="new-blank"><b>New blank plan</b><span>Start drawing rooms</span></button><button class="start" id="new-sample"><b>Sample plan</b><span>A two-bedroom apartment to explore</span></button><label class="start"><b>Open a plan file</b><span>.json saved from this app</span><input type="file" id="imp" accept=".json,application/json" multiple hidden></label></div>
+  <div class="home-list-h"><h2>Your plans</h2><button class="btn sm" id="backup">Back up all plans</button></div>
+  <div id="plan-list"></div>
+</div></div>
+<div id="modal"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="print-root"></div>
+<script>'use strict';
+/* ============================================================
+   Floor Plan — 2D floor plans with dimensions and areas, offline.
+   All lengths are stored in centimetres.
+   ============================================================ */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clone = o => JSON.parse(JSON.stringify(o));
+const FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+const IN = 2.54, FT = 30.48;
+
+/* ---------------- units ---------------- */
+const P = () => ST.plan;
+const imperial = () => P().units === 'imperial';
+function fmtLen(cm, short) {
+  if (imperial()) {
+    let tot = Math.round(cm / IN * 2) / 2; const neg = tot < 0; tot = Math.abs(tot);
+    let ft = Math.floor(tot / 12), inch = tot - ft * 12;
+    const half = inch % 1 ? '½' : ''; inch = Math.floor(inch);
+    const s = ft ? `${ft}′ ${inch}${half}″` : `${inch || !half ? inch : ''}${half}″`;
+    return (neg ? '−' : '') + (short && ft && !inch && !half ? `${ft}′` : s);
+  }
+  const m = cm / 100; return (Math.round(m * 100) / 100).toFixed(2) + ' m';
+}
+function fmtArea(cm2) { return imperial() ? (cm2 / (FT * FT)).toFixed(1) + ' sq ft' : (cm2 / 10000).toFixed(2) + ' m²'; }
+const areaNum = cm2 => imperial() ? +(cm2 / (FT * FT)).toFixed(2) : +(cm2 / 10000).toFixed(3);
+function parseLen(str) { // -> cm, NaN if not understood
+  let s = String(str || '').trim().toLowerCase().replace(/[′’]/g, "'").replace(/[″”]/g, '"').replace(/,/g, '.');
+  if (!s) return NaN; let m;
+  if ((m = /^(-?\d+(?:\.\d+)?)\s*(?:'|ft|feet|foot)\s*(?:(\d+(?:\.\d+)?)\s*(?:"|in|inch|inches)?)?$/.exec(s))) return +m[1] * FT + (+m[2] || 0) * IN;
+  if ((m = /^(\d+(?:\.\d+)?)\s*(?:"|in|inch|inches)$/.exec(s))) return +m[1] * IN;
+  if ((m = /^(\d+(?:\.\d+)?)\s*mm$/.exec(s))) return +m[1] / 10;
+  if ((m = /^(\d+(?:\.\d+)?)\s*cm$/.exec(s))) return +m[1];
+  if ((m = /^(\d+(?:\.\d+)?)\s*m$/.exec(s))) return +m[1] * 100;
+  if ((m = /^(\d+)-(\d+(?:\.\d+)?)$/.exec(s)) && imperial()) return +m[1] * FT + +m[2] * IN; // 12-6
+  if (/^\d+(\.\d+)?$/.test(s)) return imperial() ? +s * FT : +s * 100;
+  return NaN;
+}
+
+/* ---------------- geometry ---------------- */
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], add = (a, b) => [a[0] + b[0], a[1] + b[1]], mul = (a, k) => [a[0] * k, a[1] * k];
+const len = v => Math.hypot(v[0], v[1]), dist = (a, b) => len(sub(a, b)), norm = v => { const l = len(v) || 1; return [v[0] / l, v[1] / l]; };
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+function signedArea(pts) { let s = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; }
+const polyArea = pts => Math.abs(signedArea(pts));
+const perimeter = pts => pts.reduce((s, p, i) => s + dist(p, pts[(i + 1) % pts.length]), 0);
+function inPoly(pt, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+function edgeNormalOut(pts, i) { const a = pts[i], b = pts[(i + 1) % pts.length], d = norm(sub(b, a)); let n = [d[1], -d[0]]; const mid = mul(add(a, b), 0.5); if (inPoly(add(mid, mul(n, 0.5)), pts)) n = [-n[0], -n[1]]; return n; }
+function lineX(p1, d1, p2, d2) { const det = d1[0] * d2[1] - d1[1] * d2[0]; if (Math.abs(det) < 1e-9) return null; const t = ((p2[0] - p1[0]) * d2[1] - (p2[1] - p1[1]) * d2[0]) / det; return add(p1, mul(d1, t)); }
+function offsetPoly(pts, t) {
+  const n = pts.length, out = [];
+  const ns = pts.map((_, i) => edgeNormalOut(pts, i));
+  for (let i = 0; i < n; i++) {
+    const ip = (i - 1 + n) % n, a = pts[ip], b = pts[i], c = pts[(i + 1) % n];
+    const p1 = add(a, mul(ns[ip], t)), d1 = sub(b, a), p2 = add(b, mul(ns[i], t)), d2 = sub(c, b);
+    let x = lineX(p1, d1, p2, d2); if (!x || dist(x, b) > t * 6) x = add(b, mul(ns[i], t));
+    out.push(x);
+  }
+  return out;
+}
+function projSeg(p, a, b) { const ab = sub(b, a), l2 = dot(ab, ab) || 1; let t = dot(sub(p, a), ab) / l2; t = Math.max(0, Math.min(1, t)); const q = add(a, mul(ab, t)); return { t, q, d: dist(p, q) }; }
+function centroid(pts) { let a = 0, x = 0, y = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length], c = p[0] * q[1] - q[0] * p[1]; a += c; x += (p[0] + q[0]) * c; y += (p[1] + q[1]) * c; } a /= 2; if (Math.abs(a) < 1e-6) return pts[0]; const c = [x / (6 * a), y / (6 * a)]; if (inPoly(c, pts)) return c; const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; }
+function isRect(pts) { if (pts.length !== 4) return false; for (let i = 0; i < 4; i++) { const a = pts[i], b = pts[(i + 1) % 4]; if (Math.abs(a[0] - b[0]) > 0.01 && Math.abs(a[1] - b[1]) > 0.01) return false; } return true; }
+function edgeOf(o, i) { if (o.type === 'wall') return [o.a, o.b]; return [o.pts[i], o.pts[(i + 1) % o.pts.length]]; }
+
+/* ---------------- storage ---------------- */
+const Store = {
+  db: null,
+  async open() { if (!('indexedDB' in window)) return; this.db = await new Promise(r => { const q = indexedDB.open('floor-plans', 1); q.onupgradeneeded = () => q.result.createObjectStore('plans'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); q.onblocked = () => r(null); }); },
+  mem: new Map(),
+  tx(m, fn) { return new Promise((res, rej) => { const t = this.db.transaction('plans', m), r = fn(t.objectStore('plans')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); },
+  all() { return this.db ? this.tx('readonly', s => s.getAll()) : Promise.resolve([...this.mem.values()]); },
+  put(p) { return this.db ? this.tx('readwrite', s => s.put(p, p.id)) : Promise.resolve(this.mem.set(p.id, p)); },
+  del(id) { return this.db ? this.tx('readwrite', s => s.delete(id)) : Promise.resolve(this.mem.delete(id)); },
+};
+
+/* ---------------- state ---------------- */
+const ST = { plans: [], plan: null, sel: null, tool: 'select', view: { x: 0, y: 0, s: 0.5 }, undo: [], redo: [], draft: null, hover: null, typed: '', snap: null, mouse: [0, 0] };
+function blankPlan(name = 'My floor plan', units) {
+  const u = units || (/en-US|en-CA|en-LR|my/i.test(navigator.language) ? 'imperial' : 'metric');
+  return { id: uid(), name, units: u, wall: u === 'imperial' ? 6 * IN : 15, grid: u === 'imperial' ? 6 * IN : 10, showDims: true, items: [], bg: null, created: Date.now(), updated: Date.now() };
+}
+const items = () => P().items;
+const byId = id => items().find(o => o.id === id);
+let saveT = null;
+function snapshot() { ST.undo.push(JSON.stringify(P().items)); if (ST.undo.length > 150) ST.undo.shift(); ST.redo.length = 0; }
+function commit() { P().updated = Date.now(); clearTimeout(saveT); $('#saved').textContent = 'Saving…'; saveT = setTimeout(() => Store.put(P()).then(() => $('#saved').textContent = 'Saved on this device', () => { $('#saved').textContent = 'Not saved: storage full or blocked'; }), 250); render(); }
+function undo() { if (!ST.undo.length) return toast('Nothing to undo'); ST.redo.push(JSON.stringify(P().items)); P().items = JSON.parse(ST.undo.pop()); if (ST.sel && !byId(ST.sel)) ST.sel = null; commit(); }
+function redo() { if (!ST.redo.length) return toast('Nothing to redo'); ST.undo.push(JSON.stringify(P().items)); P().items = JSON.parse(ST.redo.pop()); if (ST.sel && !byId(ST.sel)) ST.sel = null; commit(); }
+
+/* ---------------- furniture library (sizes in cm) ---------------- */
+const LIB = [
+  ['bed_q', 'Queen bed', 152, 203, 'Bedroom'], ['bed_d', 'Double bed', 137, 190, 'Bedroom'], ['bed_s', 'Single bed', 99, 190, 'Bedroom'], ['bed_k', 'King bed', 193, 203, 'Bedroom'], ['ward', 'Wardrobe', 120, 60, 'Bedroom'], ['dresser', 'Dresser', 150, 50, 'Bedroom'], ['night', 'Night table', 50, 40, 'Bedroom'],
+  ['sofa', 'Sofa', 213, 91, 'Living'], ['loveseat', 'Loveseat', 150, 91, 'Living'], ['arm', 'Armchair', 86, 86, 'Living'], ['coffee', 'Coffee table', 120, 60, 'Living'], ['tv', 'TV stand', 150, 45, 'Living'], ['rug', 'Rug', 240, 170, 'Living'],
+  ['table', 'Dining table', 180, 90, 'Dining'], ['rtable', 'Round table', 107, 107, 'Dining'], ['chair', 'Chair', 46, 46, 'Dining'], ['desk', 'Desk', 150, 75, 'Office'], ['ochair', 'Office chair', 60, 60, 'Office'], ['shelf', 'Bookshelf', 90, 35, 'Office'],
+  ['counter', 'Counter (60 cm)', 60, 60, 'Kitchen'], ['ksink', 'Kitchen sink', 80, 60, 'Kitchen'], ['stove', 'Stove', 76, 66, 'Kitchen'], ['fridge', 'Fridge', 76, 76, 'Kitchen'], ['dish', 'Dishwasher', 60, 60, 'Kitchen'], ['island', 'Island', 180, 90, 'Kitchen'],
+  ['toilet', 'Toilet', 38, 70, 'Bath'], ['vanity', 'Vanity', 76, 53, 'Bath'], ['tub', 'Bathtub', 152, 76, 'Bath'], ['shower', 'Shower', 91, 91, 'Bath'], ['washer', 'Washer', 69, 76, 'Bath'], ['dryer', 'Dryer', 69, 76, 'Bath'],
+  ['stairs', 'Stairs', 91, 300, 'Other'], ['car', 'Car', 185, 470, 'Other'], ['box', 'Box / cabinet', 60, 60, 'Other'],
+];
+const LIBM = Object.fromEntries(LIB.map(l => [l[0], l]));
+function furnSVG(k, w, d) {
+  const x = -w / 2, y = -d / 2, s = 'fill="#fff" stroke="#495057" stroke-width="1.4" vector-effect="non-scaling-stroke"', l = 'fill="none" stroke="#868e96" stroke-width="1" vector-effect="non-scaling-stroke"';
+  const R = (rx = 3) => `<rect x="${x}" y="${y}" width="${w}" height="${d}" rx="${rx}" ${s}/>`;
+  switch (k) {
+    case 'bed_q': case 'bed_d': case 'bed_s': case 'bed_k': { const pw = k === 'bed_s' ? w - 20 : (w - 30) / 2; return R(4) + (k === 'bed_s' ? `<rect x="${x + 10}" y="${y + 8}" width="${pw}" height="30" rx="6" ${l}/>` : `<rect x="${x + 10}" y="${y + 8}" width="${pw}" height="30" rx="6" ${l}/><rect x="${x + 20 + pw}" y="${y + 8}" width="${pw}" height="30" rx="6" ${l}/>`) + `<path d="M${x} ${y + 50} H${x + w}" ${l}/>`; }
+    case 'sofa': case 'loveseat': case 'arm': return R(8) + `<rect x="${x + 12}" y="${y + 22}" width="${w - 24}" height="${d - 26}" rx="4" ${l}/><path d="M${x + 12} ${y + 22} V${y + d - 4} M${x + w - 12} ${y + 22} V${y + d - 4}" ${l}/>`;
+    case 'rtable': return `<circle r="${Math.min(w, d) / 2}" ${s}/>`;
+    case 'rug': return `<rect x="${x}" y="${y}" width="${w}" height="${d}" rx="2" fill="#f8f9fa" stroke="#adb5bd" stroke-width="1" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>`;
+    case 'toilet': return `<rect x="${x + 2}" y="${y}" width="${w - 4}" height="${d * 0.28}" rx="3" ${s}/><ellipse cx="0" cy="${y + d * 0.28 + (d * 0.72) / 2}" rx="${w / 2}" ry="${d * 0.72 / 2}" ${s}/>`;
+    case 'vanity': case 'ksink': return R(3) + `<ellipse cx="0" cy="${d * 0.05}" rx="${w * 0.3}" ry="${d * 0.3}" ${l}/>`;
+    case 'tub': return R(10) + `<rect x="${x + 8}" y="${y + 8}" width="${w - 16}" height="${d - 16}" rx="${Math.min(w, d) * 0.3}" ${l}/>`;
+    case 'shower': return R(2) + `<path d="M${x} ${y} L${x + w} ${y + d} M${x + w} ${y} L${x} ${y + d}" ${l}/><circle r="4" ${l}/>`;
+    case 'stove': return R(2) + [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => `<circle cx="${a * w / 4}" cy="${b * d / 4}" r="${Math.min(w, d) / 7}" ${l}/>`).join('');
+    case 'fridge': return R(2) + `<path d="M${x} ${y + d * 0.2} H${x + w}" ${l}/><text x="0" y="${d * 0.15}" text-anchor="middle" font-size="${Math.min(w, d) / 4}" fill="#868e96" font-family='${FONT}'>REF</text>`;
+    case 'washer': case 'dryer': case 'dish': return R(3) + `<circle r="${Math.min(w, d) * 0.3}" ${l}/>`;
+    case 'stairs': { let p = R(1); const n = Math.max(3, Math.round(d / 25)); for (let i = 1; i < n; i++) p += `<path d="M${x} ${y + d * i / n} H${x + w}" ${l}/>`; return p + `<path d="M0 ${y + d - 10} V${y + 20} m-8 10 l8 -10 l8 10" ${l}/>`; }
+    case 'car': return R(30) + `<rect x="${x + 12}" y="${y + d * 0.28}" width="${w - 24}" height="${d * 0.42}" rx="16" ${l}/>`;
+    case 'table': case 'island': case 'desk': case 'coffee': return R(3);
+    case 'chair': case 'ochair': return R(6) + `<path d="M${x + 4} ${y + d - 8} H${x + w - 4}" ${l}/>`;
+    default: return R(2);
+  }
+}
+
+/* ---------------- rendering ---------------- */
+const svgEl = () => $('#svg');
+function toModel(px, py) { const v = ST.view; return [(px - v.x) / v.s, (py - v.y) / v.s]; }
+function applyView() { const v = ST.view; $('#vp').setAttribute('transform', `translate(${v.x},${v.y}) scale(${v.s})`); drawGrid(); $('#zoom-v').textContent = scaleLabel(); }
+function scaleLabel() { const v = ST.view; const px = 96 / 2.54; const ratio = px / v.s; return '1:' + Math.round(ratio); }
+function drawGrid() {
+  const g = P().grid, v = ST.view; let step = g; while (step * v.s < 9) step *= 2;
+  const big = imperial() ? FT : 100; let bigStep = big; while (bigStep * v.s < 30) bigStep *= imperial() ? 2 : 2;
+  const pat = $('#grid-small'), patB = $('#grid-big');
+  pat.setAttribute('width', step * v.s); pat.setAttribute('height', step * v.s); pat.setAttribute('x', v.x); pat.setAttribute('y', v.y);
+  $('path', pat).setAttribute('d', `M ${step * v.s} 0 L 0 0 0 ${step * v.s}`);
+  patB.setAttribute('width', bigStep * v.s); patB.setAttribute('height', bigStep * v.s); patB.setAttribute('x', v.x); patB.setAttribute('y', v.y);
+  $('path', patB).setAttribute('d', `M ${bigStep * v.s} 0 L 0 0 0 ${bigStep * v.s}`);
+}
+function wallBand(o) { // polygons (interior and outer) for a room, or rectangle for a free wall
+  if (o.type === 'room') { const t = o.t ?? P().wall; return { inner: o.pts, outer: offsetPoly(o.pts, t), t }; }
+  const t = o.t ?? P().wall, d = norm(sub(o.b, o.a)), n = [-d[1], d[0]], h = t / 2;
+  return { rect: [add(o.a, mul(n, h)), add(o.b, mul(n, h)), add(o.b, mul(n, -h)), add(o.a, mul(n, -h))], t };
+}
+const pathOf = pts => 'M' + pts.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join('L') + 'Z';
+function openingGeom(op) {
+  const host = byId(op.host); if (!host) return null;
+  const [a, b] = edgeOf(host, op.edge || 0); const L = dist(a, b); if (L < 1) return null;
+  const u = norm(sub(b, a)); let n, t = host.t ?? P().wall, o0, o1;
+  if (host.type === 'room') { n = edgeNormalOut(host.pts, op.edge); o0 = 0; o1 = t; } else { n = [-u[1], u[0]]; o0 = -t / 2; o1 = t / 2; }
+  const w = Math.min(op.w, L), c = Math.max(w / 2, Math.min(L - w / 2, op.pos));
+  const s = add(a, mul(u, c - w / 2)), e = add(a, mul(u, c + w / 2));
+  return { a, b, u, n, t, w, c, s, e, o0, o1, L, host };
+}
+function render() {
+  if (!P()) return;
+  const sel = ST.sel, out = [];
+  const bg = P().bg;
+  if (bg && bg.src) out.push(`<image href="${bg.src}" x="${bg.x}" y="${bg.y}" width="${bg.w * bg.k}" height="${bg.h * bg.k}" opacity="${bg.op ?? 0.5}" preserveAspectRatio="none" class="bgimg" style="pointer-events:none"/>`);
+  const rooms = items().filter(o => o.type === 'room'), walls = items().filter(o => o.type === 'wall');
+  // floors
+  for (const r of rooms) out.push(`<path d="${pathOf(r.pts)}" class="floor ${sel === r.id ? 'sel' : ''}" fill="${r.color || '#ffffff'}" data-id="${r.id}"/>`);
+  for (const o of items().filter(o => o.type === 'item' && o.kind === 'rug')) out.push(furnUse(o));
+  // walls
+  for (const r of rooms) { const b = wallBand(r); out.push(`<path d="${pathOf(b.outer)} ${pathOf([...b.inner].reverse())}" fill-rule="evenodd" class="wallband ${sel === r.id ? 'sel' : ''}" data-id="${r.id}"/>`); }
+  for (const w of walls) { const b = wallBand(w); out.push(`<path d="${pathOf(b.rect)}" class="wallband ${sel === w.id ? 'sel' : ''}" data-id="${w.id}"/>`); }
+  // openings: a gap in the wall, then the symbol
+  for (const op of items().filter(o => o.type === 'door' || o.type === 'window' || o.type === 'opening')) {
+    const g = openingGeom(op); if (!g) continue;
+    const q = (pt, off) => add(pt, mul(g.n, off));
+    const gap = [q(g.s, g.o0 - 0.6), q(g.e, g.o0 - 0.6), q(g.e, g.o1 + 0.6), q(g.s, g.o1 + 0.6)];
+    let sym = `<path d="${pathOf(gap)}" fill="${byId(op.host)?.type === 'room' ? '#fff' : '#fff'}" stroke="none"/>`;
+    sym += `<path d="M${q(g.s, g.o0)} L${q(g.s, g.o1)} M${q(g.e, g.o0)} L${q(g.e, g.o1)}" class="jamb"/>`.replace(/(\d)\,(\d)/g, '$1,$2');
+    if (op.type === 'window') { const mids = [g.o0, (g.o0 + g.o1) / 2, g.o1]; sym += mids.map(m => `<path d="M${q(g.s, m).join(',')} L${q(g.e, m).join(',')}" class="win"/>`).join(''); }
+    if (op.type === 'door') {
+      const inside = op.flip ? 1 : -1; // into the room by default
+      const face = op.flip ? g.o1 : g.o0;
+      const hingeAtEnd = op.hinge === 'end';
+      const hinge = q(hingeAtEnd ? g.e : g.s, face), other = q(hingeAtEnd ? g.s : g.e, face);
+      const leafEnd = add(hinge, mul(g.n, inside * g.w));
+      const sweep = ((hingeAtEnd ? -1 : 1) * inside * (host2sign(g)) > 0) ? 1 : 0;
+      sym += `<path d="M${hinge.join(',')} L${leafEnd.join(',')}" class="leaf"/><path d="M${leafEnd.join(',')} A${g.w},${g.w} 0 0 ${sweep} ${other.join(',')}" class="swing"/>`;
+    }
+    if (op.type === 'opening') sym += `<path d="M${q(g.s, (g.o0 + g.o1) / 2).join(',')} L${q(g.e, (g.o0 + g.o1) / 2).join(',')}" class="swing"/>`;
+    out.push(`<g class="opening ${sel === op.id ? 'sel' : ''}" data-id="${op.id}">${sym}<path d="${pathOf(gap)}" fill="transparent" stroke="${sel === op.id ? '#228be6' : 'none'}" stroke-width="2" vector-effect="non-scaling-stroke"/></g>`);
+  }
+  // furniture
+  for (const o of items().filter(o => o.type === 'item' && o.kind !== 'rug')) out.push(furnUse(o));
+  // room labels and edge dimensions
+  const fsBase = 12 / ST.view.s, fs = fsBase;
+  for (const r of rooms) {
+    const c = centroid(r.pts), A = polyArea(r.pts);
+    const xs = r.pts.map(p => p[0]), ys = r.pts.map(p => p[1]);
+    const rw = Math.max(...xs) - Math.min(...xs), fs = Math.min(fsBase, rw / Math.max(5, (r.name || 'Room').length * 0.78, 11) );
+    const sizeTxt = isRect(r.pts) ? `${fmtLen(Math.max(...xs) - Math.min(...xs))} × ${fmtLen(Math.max(...ys) - Math.min(...ys))}` : '';
+    out.push(`<g class="rlabel" data-id="${r.id}" font-family='${FONT}' text-anchor="middle"><text x="${c[0]}" y="${c[1] - fs * 0.3}" font-size="${fs * 1.25}" font-weight="700" fill="#1d2330">${esc(r.name || 'Room')}</text><text x="${c[0]}" y="${c[1] + fs * 1.1}" font-size="${fs}" fill="#495057">${fmtArea(A)}</text>${sizeTxt ? `<text x="${c[0]}" y="${c[1] + fs * 2.3}" font-size="${fs * 0.9}" fill="#868e96">${sizeTxt}</text>` : ''}</g>`);
+    if (P().showDims) r.pts.forEach((a, i) => {
+      const b = r.pts[(i + 1) % r.pts.length], L = dist(a, b); if (L * ST.view.s < 46) return;
+      const n = edgeNormalOut(r.pts, i), m = add(mul(add(a, b), 0.5), mul(n, -fs * 1.1));
+      let ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+      out.push(`<text class="edgedim" x="${m[0]}" y="${m[1]}" font-size="${fs * 0.9}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${ang} ${m[0]} ${m[1]})" font-family='${FONT}'>${fmtLen(L)}</text>`);
+    });
+  }
+  for (const w of walls) if (P().showDims) { const L = dist(w.a, w.b); if (L * ST.view.s < 46) continue; const d = norm(sub(w.b, w.a)), n = [-d[1], d[0]], t = w.t ?? P().wall, m = add(mul(add(w.a, w.b), 0.5), mul(n, -(t / 2 + fs * 0.9))); let ang = Math.atan2(d[1], d[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180; out.push(`<text class="edgedim" x="${m[0]}" y="${m[1]}" font-size="${fs * 0.9}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${ang} ${m[0]} ${m[1]})" font-family='${FONT}'>${fmtLen(L)}</text>`); }
+  // dimension lines and text labels
+  for (const d of items().filter(o => o.type === 'dim')) out.push(dimSVG(d.a, d.b, d.off || 0, d.id, sel === d.id));
+  for (const t of items().filter(o => o.type === 'text')) out.push(`<text class="tlabel ${sel === t.id ? 'sel' : ''}" data-id="${t.id}" x="${t.p[0]}" y="${t.p[1]}" font-size="${(t.size || 14) / ST.view.s}" text-anchor="middle" dominant-baseline="middle" font-family='${FONT}'>${esc(t.text)}</text>`);
+  // selection handles
+  const o = sel && byId(sel), hs = 6 / ST.view.s;
+  if (o) {
+    if (o.type === 'room') o.pts.forEach((p, i) => out.push(`<rect class="handle" data-h="v:${i}" x="${p[0] - hs}" y="${p[1] - hs}" width="${hs * 2}" height="${hs * 2}"/>`));
+    if (o.type === 'wall' || o.type === 'dim') [o.a, o.b].forEach((p, i) => out.push(`<rect class="handle" data-h="e:${i}" x="${p[0] - hs}" y="${p[1] - hs}" width="${hs * 2}" height="${hs * 2}"/>`));
+    if (o.type === 'item') { const r = o.rot * Math.PI / 180, hp = add(o.p, [Math.sin(r) * (o.d / 2 + 30 / ST.view.s) * 1, -Math.cos(r) * (o.d / 2 + 30 / ST.view.s)]); out.push(`<line x1="${o.p[0]}" y1="${o.p[1]}" x2="${hp[0]}" y2="${hp[1]}" class="rotline"/><circle class="handle rot" data-h="rot" cx="${hp[0]}" cy="${hp[1]}" r="${hs * 1.2}"/>`); }
+  }
+  // drawing preview
+  out.push(draftSVG());
+  if (ST.snap) out.push(`<circle class="snapdot" cx="${ST.snap[0]}" cy="${ST.snap[1]}" r="${5 / ST.view.s}"/>`);
+  $('#vp').innerHTML = out.join('');
+  applyView();
+  drawPanel(); drawSummary();
+  $('#plan-name').textContent = P().name;
+  $('#undo').disabled = !ST.undo.length; $('#redo').disabled = !ST.redo.length;
+}
+function host2sign(g) { return (g.u[0] * g.n[1] - g.u[1] * g.n[0]) > 0 ? 1 : -1; }
+function furnUse(o) { const l = LIBM[o.kind]; return `<g class="furn ${ST.sel === o.id ? 'sel' : ''}" data-id="${o.id}" transform="translate(${o.p[0]} ${o.p[1]}) rotate(${o.rot || 0})">${furnSVG(o.kind, o.w, o.d)}${o.label ? `<text y="${o.d / 2 + 14 / ST.view.s}" text-anchor="middle" font-size="${10 / ST.view.s}" fill="#868e96" font-family='${FONT}'>${esc(o.label)}</text>` : ''}${ST.sel === o.id ? `<rect x="${-o.w / 2 - 3}" y="${-o.d / 2 - 3}" width="${o.w + 6}" height="${o.d + 6}" fill="none" stroke="#228be6" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-dasharray="4 3"/>` : ''}</g>`; }
+function dimSVG(a, b, off, id, selected) {
+  const d = norm(sub(b, a)), n = [-d[1], d[0]], A = add(a, mul(n, off)), B = add(b, mul(n, off)), L = dist(a, b), fs = 11 / ST.view.s, tick = 5 / ST.view.s;
+  const m = mul(add(A, B), 0.5); let ang = Math.atan2(d[1], d[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+  const t1 = (p) => `M${add(p, mul(add(d, n), -tick)).join(',')} L${add(p, mul(add(d, n), tick)).join(',')}`;
+  return `<g class="dim ${selected ? 'sel' : ''}" ${id ? `data-id="${id}"` : ''}><path d="M${a.join(',')} L${A.join(',')} M${b.join(',')} L${B.join(',')}" class="ext"/><path d="M${A.join(',')} L${B.join(',')} ${t1(A)} ${t1(B)}" class="dline"/><rect x="${m[0] - fs * 3.2}" y="${m[1] - fs * 0.75}" width="${fs * 6.4}" height="${fs * 1.5}" fill="#fff" transform="rotate(${ang} ${m[0]} ${m[1]})" opacity=".85"/><text x="${m[0]}" y="${m[1]}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${ang} ${m[0]} ${m[1]})" font-family='${FONT}' fill="#1c7ed6" font-weight="600">${fmtLen(L)}</text></g>`;
+}
+function draftSVG() {
+  const d = ST.draft; if (!d) return '';
+  const m = ST.cursor || ST.mouse;
+  if (d.kind === 'rect') { const a = d.a, b = d.b || m; const pts = [a, [b[0], a[1]], b, [a[0], b[1]]]; const w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]); const t = P().wall, outer = w > 1 && h > 1 ? offsetPoly(pts, t) : pts; return `<path d="${pathOf(outer)} ${pathOf([...pts].reverse())}" fill-rule="evenodd" class="draftwall"/><path d="${pathOf(pts)}" class="draft"/>${tip(mul(add(a, b), 0.5), `${fmtLen(w)} × ${fmtLen(h)}`, fmtArea(w * h))}`; }
+  if (d.kind === 'poly' || d.kind === 'wall') { const pts = [...d.pts, m]; const L = dist(d.pts[d.pts.length - 1], m); let s = `<path d="M${pts.map(p => p.join(',')).join('L')}" class="draft ${d.kind === 'wall' ? 'thick' : ''}" ${d.kind === 'wall' ? `stroke-width="${P().wall}"` : ''}/>`; if (d.kind === 'poly' && d.pts.length > 2 && dist(m, d.pts[0]) < 12 / ST.view.s) s += `<circle cx="${d.pts[0][0]}" cy="${d.pts[0][1]}" r="${9 / ST.view.s}" class="closer"/>`; return s + tip(m, fmtLen(L), d.kind === 'poly' && d.pts.length > 1 ? fmtArea(polyArea(pts)) : ''); }
+  if (d.kind === 'dim') { const b = d.b || m; if (!d.b) return `<path d="M${d.a.join(',')} L${m.join(',')}" class="draft"/>` + tip(m, fmtLen(dist(d.a, m))); const nn = (() => { const dd = norm(sub(d.b, d.a)); return [-dd[1], dd[0]]; })(); const off = dot(sub(m, d.a), nn); return dimSVG(d.a, d.b, off, null, true); }
+  if (d.kind === 'cal') return `<path d="M${d.a.join(',')} L${m.join(',')}" class="draft cal"/>`;
+  return '';
+}
+function tip(p, a, b) { const fs = 12 / ST.view.s; return `<g class="tip" font-family='${FONT}'><rect x="${p[0] + 14 / ST.view.s}" y="${p[1] + 10 / ST.view.s}" width="${fs * Math.max(a.length, (b || '').length) * 0.62 + 12 / ST.view.s}" height="${(b ? 2.4 : 1.4) * fs + 6 / ST.view.s}" rx="${4 / ST.view.s}"/><text x="${p[0] + 20 / ST.view.s}" y="${p[1] + 10 / ST.view.s + fs * 1.15}" font-size="${fs}">${esc(a)}${ST.typed ? '' : ''}</text>${b ? `<text x="${p[0] + 20 / ST.view.s}" y="${p[1] + 10 / ST.view.s + fs * 2.3}" font-size="${fs * 0.9}" opacity=".8">${esc(b)}</text>` : ''}</g>`; }
+
+/* ---------------- snapping ---------------- */
+function snapPts() {
+  const s = [];
+  for (const o of items()) {
+    if (o.type === 'room') { s.push(...o.pts); s.push(...offsetPoly(o.pts, o.t ?? P().wall)); }
+    if (o.type === 'wall') { s.push(o.a, o.b); const b = wallBand(o); s.push(...b.rect); }
+    if (o.type === 'dim') s.push(o.a, o.b);
+  }
+  return s;
+}
+function snapAt(p, opts = {}) {
+  ST.snap = null; if (ST.free) return p;
+  const tol = 10 / ST.view.s;
+  let best = null, bd = tol;
+  for (const q of snapPts()) { const d = dist(p, q); if (d < bd) { bd = d; best = q; } }
+  if (best) { ST.snap = best; return [...best]; }
+  if (opts.from) { // keep angles at multiples of 45° and the length on the grid step
+    const v = sub(p, opts.from), L = len(v); if (L > 0) { const ang = Math.round(Math.atan2(v[1], v[0]) / (Math.PI / 4)) * (Math.PI / 4); const g = P().grid / 2; const LL = Math.round(L / g) * g; return add(opts.from, [Math.cos(ang) * LL, Math.sin(ang) * LL].map(x => Math.round(x * 1000) / 1000)); }
+  }
+  const g = P().grid; return [Math.round(p[0] / g) * g, Math.round(p[1] / g) * g];
+}
+
+/* ---------------- tools and pointer ---------------- */
+function setTool(t) {
+  ST.tool = t; ST.draft = null; ST.typed = ''; hideTyped();
+  $$('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  $('#canvas').dataset.tool = t;
+  const tips = { select: 'Click to select. Drag to move. Drag the background to pan.', room: 'Drag a rectangle, or click a corner and type a size like 12x10 then Enter.', poly: 'Click each corner. Click the first point (or press Enter) to finish. Type a length + Enter for an exact side.', wall: 'Click to start, click to end each wall. Type a length + Enter. Esc to stop.', door: 'Click on a wall to place a door.', window: 'Click on a wall to place a window.', opening: 'Click on a wall to place an opening without a door.', dim: 'Click two points, then move out and click to place the dimension.', text: 'Click where the label should go.', cal: 'Click two points on the picture that you know the real distance between.' };
+  $('#hint').textContent = tips[t] || '';
+  render();
+}
+function nearestEdge(p, maxPx = 18) {
+  let best = null, bd = maxPx / ST.view.s;
+  for (const o of items()) {
+    if (o.type === 'room') o.pts.forEach((a, i) => { const b = o.pts[(i + 1) % o.pts.length]; const t = o.t ?? P().wall, n = edgeNormalOut(o.pts, i); const mid = add(a, mul(n, t / 2)), mid2 = add(b, mul(n, t / 2)); const r = projSeg(p, mid, mid2); if (r.d < bd + t / 2) { const pr = projSeg(p, a, b); if (r.d - t / 2 < bd) { bd = Math.max(0, r.d - t / 2); best = { host: o, edge: i, pos: pr.t * dist(a, b) }; } } });
+    if (o.type === 'wall') { const r = projSeg(p, o.a, o.b), t = o.t ?? P().wall; if (r.d - t / 2 < bd) { bd = Math.max(0, r.d - t / 2); best = { host: o, edge: 0, pos: r.t * dist(o.a, o.b) }; } }
+  }
+  return best;
+}
+function bindCanvas() {
+  const cv = $('#canvas'); const pts = new Map(); let drag = null, pinch = null;
+  const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', e => {
+    if (e.button === 2) return;
+    cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e));
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: ST.view.s }; drag = null; return; }
+    ST.free = e.shiftKey || e.altKey;
+    const raw = toModel(...local(e)); ST.mouse = raw;
+    const t = ST.tool;
+    if (e.button === 1 || (t === 'select' && !e.target.closest('[data-id],[data-h]'))) { drag = { kind: 'pan', x: e.clientX, y: e.clientY, vx: ST.view.x, vy: ST.view.y, moved: false }; return; }
+    if (t === 'select') {
+      const h = e.target.closest('[data-h]');
+      if (h && ST.sel) { snapshot(); drag = { kind: 'handle', h: h.dataset.h, id: ST.sel, start: raw }; return; }
+      const el = e.target.closest('[data-id]'); const id = el.dataset.id; const o = byId(id);
+      ST.sel = id; render();
+      drag = { kind: 'move', id, start: raw, orig: clone(o), moved: false };
+      return;
+    }
+    const p = t === 'door' || t === 'window' || t === 'opening' || t === 'text' || t === 'cal' ? raw : snapAt(raw, { from: ST.draft && ST.draft.pts ? ST.draft.pts[ST.draft.pts.length - 1] : ST.draft && ST.draft.a && !ST.draft.b ? ST.draft.a : null });
+    if (t === 'room') { if (!ST.draft) { ST.draft = { kind: 'rect', a: p, dragStart: local(e) }; } else { finishRect(p); } render(); return; }
+    if (t === 'poly') { if (!ST.draft) ST.draft = { kind: 'poly', pts: [p] }; else { if (ST.draft.pts.length > 2 && dist(p, ST.draft.pts[0]) < 12 / ST.view.s) return finishPoly(); ST.draft.pts.push(p); } render(); return; }
+    if (t === 'wall') { if (!ST.draft) ST.draft = { kind: 'wall', pts: [p] }; else addWallTo(p); render(); return; }
+    if (t === 'dim') { if (!ST.draft) ST.draft = { kind: 'dim', a: p }; else if (!ST.draft.b) ST.draft.b = p; else { const dd = norm(sub(ST.draft.b, ST.draft.a)), off = dot(sub(raw, ST.draft.a), [-dd[1], dd[0]]); snapshot(); const o = { id: uid(), type: 'dim', a: ST.draft.a, b: ST.draft.b, off }; items().push(o); ST.draft = null; ST.sel = o.id; commit(); } render(); return; }
+    if (t === 'door' || t === 'window' || t === 'opening') { const ne = nearestEdge(raw); if (!ne) return toast('Click on a wall'); snapshot(); const w = t === 'window' ? (imperial() ? 36 * IN : 90) : t === 'door' ? (imperial() ? 32 * IN : 82) : (imperial() ? 36 * IN : 90); const o = { id: uid(), type: t, host: ne.host.id, edge: ne.edge, pos: ne.pos, w }; items().push(o); ST.sel = o.id; commit(); return; }
+    if (t === 'text') { const text = prompt('Label text'); if (text && text.trim()) { snapshot(); const o = { id: uid(), type: 'text', p: raw, text: text.trim(), size: 14 }; items().push(o); ST.sel = o.id; setTool('select'); commit(); } return; }
+    if (t === 'cal') { if (!ST.draft) ST.draft = { kind: 'cal', a: raw }; else { const a = ST.draft.a, b = raw; ST.draft = null; const realS = prompt(`How long is that distance in real life? (e.g. ${imperial() ? '12\'6"' : '3.5 m'})`); const real = parseLen(realS); if (!(real > 0)) { toast("That length wasn't understood"); return; } const cur = dist(a, b); const bg = P().bg; const k = real / cur; const anchor = [bg.x, bg.y]; bg.k *= k; bg.x = a[0] + (bg.x - a[0]) * k; bg.y = a[1] + (bg.y - a[1]) * k; setTool('select'); commit(); toast('Picture scaled. Trace over it with the room and wall tools.'); } render(); return; }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, local(e));
+    if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomAt(pinch.s * d / pinch.d / ST.view.s, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return; }
+    const raw = toModel(...local(e)); ST.mouse = raw; ST.free = e.shiftKey || e.altKey;
+    if (drag) {
+      if (drag.kind === 'pan') { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; ST.view.x = drag.vx + dx; ST.view.y = drag.vy + dy; applyView(); return; }
+      if (drag.kind === 'move') {
+        const o = byId(drag.id); let dv = sub(raw, drag.start);
+        if (!drag.moved && len(dv) * ST.view.s < 4) return; if (!drag.moved) { drag.moved = true; snapshot(); }
+        if (o.type === 'door' || o.type === 'window' || o.type === 'opening') { const host = byId(o.host); const [a, b] = edgeOf(host, o.edge || 0); const ne = nearestEdge(raw, 40); if (ne) { o.host = ne.host.id; o.edge = ne.edge; o.pos = ne.pos; } else { const r = projSeg(raw, a, b); o.pos = r.t * dist(a, b); } render(); return; }
+        const g = ST.free ? 1e-9 : P().grid / 2; dv = [Math.round(dv[0] / g) * g, Math.round(dv[1] / g) * g];
+        if (o.type === 'room') o.pts = drag.orig.pts.map(p => add(p, dv));
+        else if (o.type === 'wall' || o.type === 'dim') { o.a = add(drag.orig.a, dv); o.b = add(drag.orig.b, dv); }
+        else if (o.type === 'item' || o.type === 'text') o.p = add(drag.orig.p, dv);
+        render(); return;
+      }
+      if (drag.kind === 'handle') {
+        const o = byId(drag.id), [k, i] = drag.h.split(':');
+        if (k === 'v') { const others = o.pts.filter((_, j) => j !== +i); const p = snapAt(raw, {}); o.pts[+i] = p; }
+        if (k === 'e') { const p = snapAt(raw, { from: +i ? o.a : o.b }); if (+i) o.b = p; else o.a = p; }
+        if (k === 'rot') { let ang = Math.atan2(raw[0] - o.p[0], -(raw[1] - o.p[1])) * 180 / Math.PI; if (!ST.free) ang = Math.round(ang / 15) * 15; o.rot = (ang + 360) % 360; }
+        render(); return;
+      }
+    }
+    if (ST.draft) { ST.cursor = ST.tool === 'cal' ? raw : snapAt(raw, { from: ST.draft.pts ? ST.draft.pts[ST.draft.pts.length - 1] : (!ST.draft.b ? ST.draft.a : null) }); if (ST.draft.kind === 'dim' && ST.draft.b) ST.cursor = raw; render(); }
+    else if (['room', 'poly', 'wall', 'dim'].includes(ST.tool)) { ST.cursor = snapAt(raw); render(); }
+  });
+  const up = e => {
+    pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+    if (ST.draft && ST.draft.kind === 'rect' && ST.draft.dragStart) { const l = local(e); if (Math.hypot(l[0] - ST.draft.dragStart[0], l[1] - ST.draft.dragStart[1]) > 8) finishRect(ST.cursor || snapAt(toModel(...l))); else delete ST.draft.dragStart; }
+    if (drag) { if (drag.kind === 'pan' && !drag.moved && ST.tool === 'select') { ST.sel = null; render(); } if ((drag.kind === 'move' && drag.moved) || drag.kind === 'handle') { tidy(byId(drag.id)); commit(); } drag = null; }
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('dblclick', e => {
+    if (ST.tool === 'poly' && ST.draft) return finishPoly();
+    if (ST.tool === 'wall' && ST.draft) { ST.draft = null; render(); return; }
+    const el = e.target.closest('[data-id]'); if (!el) return; const o = byId(el.dataset.id);
+    if (o && o.type === 'room') { // double-click an edge to add a corner there
+      const raw = toModel(...local(e)); let best = -1, bd = 14 / ST.view.s;
+      o.pts.forEach((a, i) => { const r = projSeg(raw, a, o.pts[(i + 1) % o.pts.length]); if (r.d < bd + (o.t ?? P().wall)) { bd = r.d; best = i; } });
+      if (best >= 0 && !inPoly(raw, o.pts) || best >= 0 && projSeg(raw, o.pts[best], o.pts[(best + 1) % o.pts.length]).d < 20 / ST.view.s) { snapshot(); o.pts.splice(best + 1, 0, snapAt(projSeg(raw, o.pts[best], o.pts[(best + 1) % o.pts.length]).q)); ST.sel = o.id; commit(); toast('Corner added. Drag it to change the shape.'); }
+      else { $('#p-name') && $('#p-name').focus(); }
+    }
+    if (o && o.type === 'text') { const t = prompt('Label text', o.text); if (t != null && t.trim()) { snapshot(); o.text = t.trim(); commit(); } }
+  });
+  cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e); if (e.ctrlKey || e.metaKey || !e.deltaX && Math.abs(e.deltaY) >= 50 && !e.shiftKey && e.deltaMode !== 0 || ST.wheelZoom) zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), x, y); else { ST.view.x -= e.deltaX; ST.view.y -= e.deltaY; applyView(); render(); } }, { passive: false });
+  cv.addEventListener('contextmenu', e => { if (ST.draft) { e.preventDefault(); if (ST.tool === 'poly' && ST.draft.pts && ST.draft.pts.length > 2) finishPoly(); else { ST.draft = null; render(); } } });
+  window.addEventListener('resize', () => P() && applyView());
+}
+function tidy(o) { if (!o) return; if (o.type === 'room') { o.pts = o.pts.filter((p, i, a) => dist(p, a[(i + 1) % a.length]) > 0.5); if (o.pts.length < 3) { P().items = items().filter(x => x !== o); ST.sel = null; } } }
+function zoomAt(f, cx, cy) { const v = ST.view, s = Math.min(8, Math.max(0.03, v.s * f)); v.x = cx - (cx - v.x) * s / v.s; v.y = cy - (cy - v.y) * s / v.s; v.s = s; render(); }
+function bounds(withBg, wallsOnly) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const ext = p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); };
+  for (const o of items()) { if (o.type === 'room') offsetPoly(o.pts, o.t ?? P().wall).forEach(ext); if (o.type === 'wall') wallBand(o).rect.forEach(ext); if (wallsOnly && o.type !== 'room' && o.type !== 'wall') continue; if (o.type === 'dim') { const d = norm(sub(o.b, o.a)), n = [-d[1], d[0]]; [o.a, o.b, add(o.a, mul(n, o.off)), add(o.b, mul(n, o.off))].forEach(ext); } if (o.type === 'item') { const r = Math.hypot(o.w, o.d) / 2; ext([o.p[0] - r, o.p[1] - r]); ext([o.p[0] + r, o.p[1] + r]); } if (o.type === 'text') ext(o.p); }
+  if ((withBg || x0 === Infinity) && P().bg) { const b = P().bg; ext([b.x, b.y]); ext([b.x + b.w * b.k, b.y + b.h * b.k]); }
+  if (x0 === Infinity) return { x0: -300, y0: -300, x1: 900, y1: 600 };
+  return { x0, y0, x1, y1 };
+}
+function fit() { const r = $('#canvas').getBoundingClientRect(), b = bounds(), pad = 60; const s = Math.min(4, Math.max(0.04, Math.min((r.width - pad * 2) / (b.x1 - b.x0 || 1), (r.height - pad * 2) / (b.y1 - b.y0 || 1)))); ST.view = { s, x: r.width / 2 - s * (b.x0 + b.x1) / 2, y: r.height / 2 - s * (b.y0 + b.y1) / 2 }; render(); }
+
+/* ---------------- finishing shapes ---------------- */
+function roomName() { const n = items().filter(o => o.type === 'room').length + 1; return 'Room ' + n; }
+function finishRect(b) {
+  const a = ST.draft.a; if (Math.abs(b[0] - a[0]) < 1 || Math.abs(b[1] - a[1]) < 1) { ST.draft = null; render(); return; }
+  snapshot(); const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+  const o = { id: uid(), type: 'room', name: roomName(), pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] };
+  items().push(o); ST.draft = null; ST.sel = o.id; commit(); setTimeout(() => { const n = $('#p-name'); if (n) { n.focus(); n.select(); } }, 30);
+}
+function finishPoly() {
+  const d = ST.draft; if (!d || d.pts.length < 3) { toast('A room needs at least 3 corners'); return; }
+  snapshot(); const o = { id: uid(), type: 'room', name: roomName(), pts: d.pts }; items().push(o); ST.draft = null; ST.sel = o.id; commit();
+  setTimeout(() => { const n = $('#p-name'); if (n) { n.focus(); n.select(); } }, 30);
+}
+function addWallTo(p) { const d = ST.draft, a = d.pts[d.pts.length - 1]; if (dist(a, p) < 1) return; snapshot(); const o = { id: uid(), type: 'wall', a, b: p }; items().push(o); d.pts = [p]; commit(); }
+
+/* ---------------- typed lengths while drawing ---------------- */
+function showTyped() { const el = $('#typed'); el.hidden = !ST.typed; el.textContent = ST.typed + '  ⏎'; }
+function hideTyped() { ST.typed = ''; $('#typed').hidden = true; }
+function applyTyped() {
+  const d = ST.draft, s = ST.typed.trim(); hideTyped(); if (!s) return false;
+  if (ST.tool === 'room' && d && d.kind === 'rect') {
+    const parts = s.split(/\s*[x×*by]+\s*/i); const w = parseLen(parts[0]), h = parts[1] != null ? parseLen(parts[1]) : w;
+    if (!(w > 0 && h > 0)) { toast(`Type a size like ${imperial() ? '12x10 or 12\'6"x10\'' : '4x3.5 or 400cmx350cm'}`); return true; }
+    const m = ST.cursor || ST.mouse, sx = m[0] >= d.a[0] ? 1 : -1, sy = m[1] >= d.a[1] ? 1 : -1;
+    finishRect([d.a[0] + sx * w, d.a[1] + sy * h]); return true;
+  }
+  if (d && (d.kind === 'poly' || d.kind === 'wall' || d.kind === 'dim')) {
+    const L = parseLen(s); if (!(L > 0)) { toast("That length wasn't understood"); return true; }
+    const from = d.kind === 'dim' ? d.a : d.pts[d.pts.length - 1]; const m = ST.cursor || ST.mouse;
+    let v = sub(m, from); if (len(v) < 1e-6) v = [1, 0]; let ang = Math.atan2(v[1], v[0]); if (!ST.free) ang = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
+    const p = add(from, [Math.cos(ang) * L, Math.sin(ang) * L]).map(x => Math.round(x * 1000) / 1000);
+    if (d.kind === 'poly') d.pts.push(p); else if (d.kind === 'wall') addWallTo(p); else d.b = p;
+    render(); return true;
+  }
+  return false;
+}
+function onKey(e) {
+  if (!P() || $('#home').classList.contains('show') || $('#modal').classList.contains('show')) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { if (e.key === 'Escape') document.activeElement.blur(); return; }
+  const mod = e.ctrlKey || e.metaKey, k = e.key;
+  if (mod && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && k.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  if (mod && k.toLowerCase() === 'd') { e.preventDefault(); duplicate(); return; }
+  if (mod && k === '0') { e.preventDefault(); fit(); return; }
+  if (mod) return;
+  if (ST.draft && /^[0-9.'"\-xX× ]$|^[a-z]$/i.test(k) && k.length === 1 && (/[0-9.'"]/.test(k) || ST.typed)) { e.preventDefault(); ST.typed += k; showTyped(); return; }
+  if (ST.typed && k === 'Backspace') { e.preventDefault(); ST.typed = ST.typed.slice(0, -1); showTyped(); return; }
+  if (k === 'Enter') { e.preventDefault(); if (applyTyped()) return; if (ST.tool === 'poly' && ST.draft) finishPoly(); else if (ST.tool === 'wall') { ST.draft = null; render(); } return; }
+  if (k === 'Escape') { e.preventDefault(); if (ST.typed) return hideTyped(); if (ST.draft) { if (ST.tool === 'poly' && ST.draft.pts.length > 2) { ST.draft = null; } ST.draft = null; render(); return; } if (ST.tool !== 'select') return setTool('select'); ST.sel = null; render(); return; }
+  if (k === 'Backspace' && ST.draft && ST.draft.pts && ST.draft.pts.length > 1) { e.preventDefault(); ST.draft.pts.pop(); render(); return; }
+  if ((k === 'Delete' || k === 'Backspace') && ST.sel) { e.preventDefault(); removeSel(); return; }
+  if (ST.sel && k.startsWith('Arrow')) { e.preventDefault(); nudge(k, e.shiftKey ? 10 : 1); return; }
+  const keys = { v: 'select', r: 'room', p: 'poly', w: 'wall', d: 'door', n: 'window', m: 'dim', t: 'text' };
+  if (keys[k.toLowerCase()] && !ST.draft) { setTool(keys[k.toLowerCase()]); return; }
+  if ((k === 'q' || k === 'e') && ST.sel) { const o = byId(ST.sel); if (o && o.type === 'item') { snapshot(); o.rot = ((o.rot || 0) + (k === 'q' ? -90 : 90) + 360) % 360; commit(); } if (o && o.type === 'door') { snapshot(); o.hinge = o.hinge === 'end' ? 'start' : 'end'; commit(); } }
+  if (k === 'f' && ST.sel) { const o = byId(ST.sel); if (o && o.type === 'door') { snapshot(); o.flip = !o.flip; commit(); } }
+}
+function nudge(k, n) { const o = byId(ST.sel); if (!o) return; const g = P().grid / 2 * n; const d = { ArrowLeft: [-g, 0], ArrowRight: [g, 0], ArrowUp: [0, -g], ArrowDown: [0, g] }[k]; snapshot(); if (o.type === 'room') o.pts = o.pts.map(p => add(p, d)); else if (o.type === 'wall' || o.type === 'dim') { o.a = add(o.a, d); o.b = add(o.b, d); } else if (o.p) o.p = add(o.p, d); else if (o.pos != null) o.pos += (d[0] + d[1]); commit(); }
+function removeSel() { const o = byId(ST.sel); if (!o) return; snapshot(); P().items = items().filter(x => x !== o && !(x.host === o.id)); ST.sel = null; commit(); }
+function duplicate() { const o = byId(ST.sel); if (!o || ['door', 'window', 'opening'].includes(o.type)) return; snapshot(); const c = clone(o); c.id = uid(); const off = [P().grid * 2, P().grid * 2]; if (c.pts) c.pts = c.pts.map(p => add(p, off)); if (c.a) { c.a = add(c.a, off); c.b = add(c.b, off); } if (c.p) c.p = add(c.p, off); if (c.name) c.name += ' copy'; items().push(c); items().filter(x => x.host === o.id).forEach(x => items().push({ ...clone(x), id: uid(), host: c.id })); ST.sel = c.id; commit(); }
+
+/* ---------------- side panel ---------------- */
+function drawPanel() {
+  const el = $('#props'), o = ST.sel && byId(ST.sel);
+  if (el.contains(document.activeElement) && el.dataset.id === (o && o.id)) return;
+  el.dataset.id = o ? o.id : '';
+  if (!o) { el.innerHTML = `<h3>Plan</h3>
+    <label class="fl">Name<input id="pl-name" value="${esc(P().name)}"></label>
+    <label class="fl">Units<select id="pl-units"><option value="imperial" ${imperial() ? 'selected' : ''}>Feet and inches</option><option value="metric" ${!imperial() ? 'selected' : ''}>Metres</option></select></label>
+    <div class="row2"><label class="fl">Wall thickness<input id="pl-wall" value="${fmtLen(P().wall)}"></label><label class="fl">Grid<input id="pl-grid" value="${fmtLen(P().grid)}"></label></div>
+    <label class="check"><input type="checkbox" id="pl-dims" ${P().showDims ? 'checked' : ''}> Show room side lengths</label>
+    <h3>Trace over a picture</h3>
+    ${P().bg ? `<label class="fl">Picture strength<input type="range" id="bg-op" min="0.1" max="1" step="0.05" value="${P().bg.op ?? 0.5}"></label><div class="btns"><button class="btn sm" id="bg-cal">Set its scale</button><button class="btn sm" id="bg-del">Remove</button></div>` : `<p class="muted small">Put a photo or scan of an existing plan underneath, set its scale, and draw over it.</p><label class="btn sm">Choose a picture<input type="file" id="bg-file" accept="image/*" hidden></label>`}
+    <p class="muted small">Tip: select something to edit it here.</p>`; return; }
+  const del = '<button class="btn sm danger" id="pp-del">Delete</button>';
+  if (o.type === 'room') {
+    const xs = o.pts.map(p => p[0]), ys = o.pts.map(p => p[1]), rect = isRect(o.pts);
+    el.innerHTML = `<h3>Room</h3><label class="fl">Name<input id="p-name" value="${esc(o.name)}" list="room-names"></label>
+      <datalist id="room-names">${['Living room', 'Kitchen', 'Dining room', 'Bedroom', 'Primary bedroom', 'Bathroom', 'Ensuite', 'Hallway', 'Closet', 'Laundry', 'Office', 'Garage', 'Entry', 'Family room', 'Basement', 'Storage', 'Deck', 'Utility'].map(n => `<option value="${n}">`).join('')}</datalist>
+      <div class="stat"><span>Floor area</span><b>${fmtArea(polyArea(o.pts))}</b></div><div class="stat"><span>Perimeter</span><b>${fmtLen(perimeter(o.pts))}</b></div>
+      ${rect ? `<div class="row2"><label class="fl">Width<input id="p-w" value="${fmtLen(Math.max(...xs) - Math.min(...xs))}"></label><label class="fl">Length<input id="p-h" value="${fmtLen(Math.max(...ys) - Math.min(...ys))}"></label></div>` : `<p class="muted small">Drag a corner to change the shape. Double-click a side to add a corner. Select a corner and type its sides below.</p>`}
+      <label class="fl">Wall thickness<input id="p-t" value="${fmtLen(o.t ?? P().wall)}"></label>
+      <label class="fl">Floor colour</label><div class="sws">${['#ffffff', '#fff9db', '#e7f5ff', '#ebfbee', '#fff0f6', '#f3f0ff', '#f1f3f5', '#ffe8cc'].map(c => `<button class="sw ${(o.color || '#ffffff') === c ? 'on' : ''}" data-c="${c}" style="background:${c}"></button>`).join('')}</div>
+      <details class="sides"><summary>Side lengths</summary>${o.pts.map((a, i) => `<div class="side"><span>Side ${i + 1}</span><input data-side="${i}" value="${fmtLen(dist(a, o.pts[(i + 1) % o.pts.length]))}"></div>`).join('')}<p class="muted small">Changing a side moves the corner at its end.</p></details>
+      <div class="btns"><button class="btn sm" id="pp-dup">Duplicate</button>${del}</div>`;
+  } else if (o.type === 'wall') {
+    el.innerHTML = `<h3>Wall</h3><label class="fl">Length<input id="p-len" value="${fmtLen(dist(o.a, o.b))}"></label><label class="fl">Thickness<input id="p-t" value="${fmtLen(o.t ?? P().wall)}"></label><div class="btns"><button class="btn sm" id="pp-dup">Duplicate</button>${del}</div>`;
+  } else if (o.type === 'door' || o.type === 'window' || o.type === 'opening') {
+    const g = openingGeom(o);
+    el.innerHTML = `<h3>${{ door: 'Door', window: 'Window', opening: 'Opening' }[o.type]}</h3><label class="fl">Width<input id="p-ow" value="${fmtLen(o.w)}" list="ow"></label>
+      <datalist id="ow">${(o.type === 'door' ? (imperial() ? ['24"', '28"', '30"', '32"', '34"', '36"', '60"', '72"'] : ['0.70 m', '0.76 m', '0.82 m', '0.90 m', '1.50 m']) : (imperial() ? ['24"', '30"', '36"', '48"', '60"', '72"'] : ['0.60 m', '0.90 m', '1.20 m', '1.50 m', '1.80 m'])).map(v => `<option value="${v}">`).join('')}</datalist>
+      ${g ? `<label class="fl">Distance from corner to its edge<input id="p-op" value="${fmtLen(g.c - g.w / 2)}"></label>` : ''}
+      ${o.type === 'door' ? `<div class="btns"><button class="btn sm" id="p-flip">Swing in / out (F)</button><button class="btn sm" id="p-hinge">Hinge side (E)</button></div>` : ''}
+      <label class="fl">Kind<select id="p-kind"><option value="door" ${o.type === 'door' ? 'selected' : ''}>Door</option><option value="window" ${o.type === 'window' ? 'selected' : ''}>Window</option><option value="opening" ${o.type === 'opening' ? 'selected' : ''}>Opening (no door)</option></select></label>
+      <p class="muted small">Drag it along the wall to move it.</p><div class="btns">${del}</div>`;
+  } else if (o.type === 'item') {
+    const l = LIBM[o.kind];
+    el.innerHTML = `<h3>${esc(l ? l[1] : 'Item')}</h3><div class="row2"><label class="fl">Width<input id="p-iw" value="${fmtLen(o.w)}"></label><label class="fl">Depth<input id="p-id" value="${fmtLen(o.d)}"></label></div>
+      <label class="fl">Rotation<select id="p-rot">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<option value="${a}" ${Math.round(o.rot || 0) === a ? 'selected' : ''}>${a}°</option>`).join('')}${[0, 45, 90, 135, 180, 225, 270, 315].includes(Math.round(o.rot || 0)) ? '' : `<option selected>${Math.round(o.rot)}°</option>`}</select></label>
+      <label class="fl">Label<input id="p-label" value="${esc(o.label || '')}" placeholder="Optional"></label><p class="muted small">Q and E rotate by 90°. Drag the round handle to turn it.</p><div class="btns"><button class="btn sm" id="pp-dup">Duplicate</button>${del}</div>`;
+  } else if (o.type === 'dim') {
+    el.innerHTML = `<h3>Dimension</h3><div class="stat"><span>Length</span><b>${fmtLen(dist(o.a, o.b))}</b></div><div class="btns">${del}</div>`;
+  } else if (o.type === 'text') {
+    el.innerHTML = `<h3>Label</h3><label class="fl">Text<input id="p-text" value="${esc(o.text)}"></label><label class="fl">Size<input type="range" id="p-size" min="9" max="40" value="${o.size || 14}"></label><div class="btns">${del}</div>`;
+  }
+}
+function bindPanel() {
+  const el = $('#props');
+  el.addEventListener('change', e => {
+    const id = e.target.id, o = ST.sel && byId(ST.sel), v = e.target.value;
+    if (!o) {
+      if (id === 'pl-name') { P().name = v.trim() || 'Floor plan'; commit(); }
+      if (id === 'pl-units') { P().units = v; commit(); el.dataset.id = 'x'; drawPanel(); }
+      if (id === 'pl-wall' || id === 'pl-grid') { const L = parseLen(v); if (L > 0) { snapshot(); P()[id === 'pl-wall' ? 'wall' : 'grid'] = L; commit(); } else toast("That length wasn't understood"); el.dataset.id = 'x'; drawPanel(); }
+      if (id === 'pl-dims') { P().showDims = e.target.checked; commit(); }
+      if (id === 'bg-file') { const f = e.target.files[0]; if (f) loadBg(f); }
+      return;
+    }
+    snapshot();
+    const L = parseLen(v);
+    if (id === 'p-name') o.name = v.trim() || 'Room';
+    if (id === 'p-w' || id === 'p-h') { if (!(L > 0)) return bad(); const xs = o.pts.map(p => p[0]), ys = o.pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys); const w = id === 'p-w' ? L : Math.max(...xs) - x0, h = id === 'p-h' ? L : Math.max(...ys) - y0; o.pts = [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]]; }
+    if (id === 'p-t') { if (!(L > 0)) return bad(); o.t = L; }
+    if (e.target.dataset.side != null) { if (!(L > 0)) return bad(); const i = +e.target.dataset.side, a = o.pts[i], j = (i + 1) % o.pts.length, b = o.pts[j]; const u = norm(sub(b, a)); o.pts[j] = add(a, mul(u, L)); }
+    if (id === 'p-len') { if (!(L > 0)) return bad(); const u = norm(sub(o.b, o.a)); o.b = add(o.a, mul(u, L)); }
+    if (id === 'p-ow') { if (!(L > 0)) return bad(); o.w = L; }
+    if (id === 'p-op') { if (!(L >= 0)) return bad(); o.pos = L + o.w / 2; }
+    if (id === 'p-kind') { o.type = v; if (v === 'door' && o.w > 120) o.w = imperial() ? 32 * IN : 82; }
+    if (id === 'p-iw') { if (!(L > 0)) return bad(); o.w = L; } if (id === 'p-id') { if (!(L > 0)) return bad(); o.d = L; }
+    if (id === 'p-rot') o.rot = parseFloat(v) || 0;
+    if (id === 'p-label') o.label = v.trim();
+    if (id === 'p-text') o.text = v.trim() || o.text;
+    if (id === 'p-size') o.size = +v;
+    el.dataset.id = 'x'; commit();
+  });
+  el.addEventListener('input', e => { if (e.target.id === 'bg-op') { P().bg.op = +e.target.value; render(); clearTimeout(saveT); saveT = setTimeout(() => Store.put(P()), 400); } });
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const o = ST.sel && byId(ST.sel);
+    if (b.id === 'pp-del') removeSel(); if (b.id === 'pp-dup') duplicate();
+    if (b.dataset.c && o) { snapshot(); o.color = b.dataset.c; el.dataset.id = 'x'; commit(); }
+    if (b.id === 'p-flip') { snapshot(); o.flip = !o.flip; commit(); } if (b.id === 'p-hinge') { snapshot(); o.hinge = o.hinge === 'end' ? 'start' : 'end'; commit(); }
+    if (b.id === 'bg-cal') { setTool('cal'); toast('Click two points on the picture'); }
+    if (b.id === 'bg-del') { P().bg = null; el.dataset.id = 'x'; commit(); }
+  });
+  function bad() { ST.undo.pop(); toast("That length wasn't understood. Try 12'6\", 3.5 m or 350 cm."); el.dataset.id = 'x'; drawPanel(); }
+}
+function loadBg(file) {
+  const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { let src = r.result; if (img.width * img.height > 4e6) { const c = document.createElement('canvas'), k = Math.sqrt(4e6 / (img.width * img.height)); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); src = c.toDataURL('image/jpeg', 0.85); } const iw = img.width, ih = img.height; const b = bounds(); const k = 1000 / Math.max(iw, ih); P().bg = { src, w: iw, h: ih, k, x: b.x0, y: b.y0, op: 0.5 }; commit(); fit(); setTool('cal'); toast('Now click two points on the picture you know the distance between'); }; img.src = r.result; }; r.readAsDataURL(file);
+}
+function drawSummary() {
+  const rooms = items().filter(o => o.type === 'room'); const tot = rooms.reduce((s, r) => s + polyArea(r.pts), 0);
+  const b = bounds(false, true);
+  $('#summary').innerHTML = `<h3>Rooms</h3>${rooms.length ? `<table class="rooms">${rooms.map(r => `<tr data-id="${r.id}" class="${ST.sel === r.id ? 'on' : ''}"><td>${esc(r.name)}</td><td class="r">${fmtArea(polyArea(r.pts))}</td></tr>`).join('')}<tr class="tot"><td>Total floor area</td><td class="r">${fmtArea(tot)}</td></tr></table><p class="muted small">Areas are measured inside the walls. Outside size: ${fmtLen(b.x1 - b.x0)} × ${fmtLen(b.y1 - b.y0)}.</p>` : '<p class="muted small">No rooms yet. Pick the Room tool and drag a rectangle.</p>'}`;
+}
+
+/* ---------------- furniture palette ---------------- */
+function drawLibrary() {
+  const groups = [...new Set(LIB.map(l => l[4]))];
+  $('#library').innerHTML = groups.map(g => `<div class="lg"><div class="lg-h">${g}</div><div class="lg-items">${LIB.filter(l => l[4] === g).map(l => { const k = 54 / Math.max(l[2], l[3]); return `<button class="li" data-k="${l[0]}" title="${esc(l[1])}"><svg viewBox="${-l[2] / 2 - 4} ${-l[3] / 2 - 4} ${l[2] + 8} ${l[3] + 8}" width="${Math.max(18, l[2] * k)}" height="${Math.max(18, l[3] * k)}">${furnSVG(l[0], l[2], l[3])}</svg><span>${esc(l[1])}</span></button>`; }).join('')}</div></div>`).join('');
+}
+function placeFurniture(k) {
+  const l = LIBM[k]; const r = $('#canvas').getBoundingClientRect(); let c = toModel(r.width / 2, r.height / 2);
+  const sel = ST.sel && byId(ST.sel); if (sel && sel.type === 'room') c = centroid(sel.pts);
+  const g = P().grid / 2; c = [Math.round(c[0] / g) * g, Math.round(c[1] / g) * g];
+  snapshot(); const o = { id: uid(), type: 'item', kind: k, p: c, w: l[2], d: l[3], rot: 0 }; items().push(o); ST.sel = o.id; setTool('select'); commit();
+  openDrawer(null);
+}
+function openDrawer(which) { $$('.drawer').forEach(d => d.classList.toggle('show', d.id === which)); }
+
+/* ---------------- export ---------------- */
+function download(name, data, type) { const blob = data instanceof Blob ? data : new Blob([data], { type }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+const fileBase = () => (P().name || 'Floor plan').replace(/[^\p{L}\p{N} _.-]+/gu, '').trim().slice(0, 60) || 'Floor plan';
+function planSVG(opts = {}) {
+  const keep = { sel: ST.sel, draft: ST.draft, snap: ST.snap, view: { ...ST.view } };
+  ST.sel = null; ST.draft = null; ST.snap = null;
+  const b = bounds(), pad = 120; // cm around the plan
+  const W = b.x1 - b.x0 + pad * 2, H = b.y1 - b.y0 + pad * 2;
+  // text sizes in render() are divided by view scale; pick a scale that gives readable labels at print size
+  ST.view = { x: 0, y: 0, s: opts.textScale || Math.max(0.25, Math.min(1.4, 1000 / Math.max(W, H))) };
+  const bgWas = P().bg; if (!opts.withBg) P().bg = null;
+  render(); const inner = $('#vp').innerHTML;
+  P().bg = bgWas; ST.sel = keep.sel; ST.draft = keep.draft; ST.snap = keep.snap; ST.view = keep.view; render();
+  const bar = imperial() ? 10 * FT : 300, barTxt = imperial() ? "10'" : '3 m';
+  const sb = `<g font-family='${FONT}' transform="translate(${b.x0} ${b.y1 + pad * 0.55})"><rect width="${bar}" height="${8 / ST.view.s * 0 + bar * 0.03}" fill="#1d2330"/><rect width="${bar / 2}" height="${bar * 0.03}" fill="#fff" stroke="#1d2330" stroke-width="${bar * 0.004}"/><text x="${bar + bar * 0.05}" y="${bar * 0.03}" font-size="${bar * 0.06}" fill="#1d2330">${barTxt}</text></g>`;
+  return { W, H, b, pad, svg: (w, h) => `<svg xmlns="http://www.w3.org/2000/svg" ${w ? `width="${w}" height="${h}"` : ''} viewBox="${b.x0 - pad} ${b.y0 - pad} ${W} ${H}"><style>${EXPORT_CSS}</style><rect x="${b.x0 - pad}" y="${b.y0 - pad}" width="${W}" height="${H}" fill="#fff"/>${inner}${sb}</svg>` };
+}
+const EXPORT_CSS = `.floor{stroke:none}.wallband{fill:#343a40}.jamb{stroke:#343a40;stroke-width:1.2px;fill:none;vector-effect:non-scaling-stroke}.win{stroke:#1c7ed6;stroke-width:1.2px;vector-effect:non-scaling-stroke;fill:none}.leaf{stroke:#343a40;stroke-width:1.6px;vector-effect:non-scaling-stroke;fill:none}.swing{stroke:#868e96;stroke-width:1px;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;fill:none}.edgedim{fill:#495057}.dim .ext{stroke:#74c0fc;stroke-width:1px;vector-effect:non-scaling-stroke}.dim .dline{stroke:#1c7ed6;stroke-width:1.2px;vector-effect:non-scaling-stroke;fill:none}.tlabel{fill:#1d2330}`;
+async function exportPng() {
+  const e = planSVG(); const px = Math.min(4000, Math.max(1600, e.W * 2)); const k = px / e.W;
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(e.svg(Math.round(e.W * k), Math.round(e.H * k))); await img.decode();
+  const c = document.createElement('canvas'); c.width = Math.round(e.W * k); c.height = Math.round(e.H * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  c.toBlob(bl => download(fileBase() + '.png', bl), 'image/png');
+}
+function exportSvg() { const e = planSVG(); download(fileBase() + '.svg', e.svg(), 'image/svg+xml'); }
+function printPlan(scale) {
+  const e = planSVG(); const rooms = items().filter(o => o.type === 'room'), tot = rooms.reduce((s, r) => s + polyArea(r.pts), 0);
+  let style = 'width:100%;height:auto;max-height:150mm', note = 'Not to scale: fitted to the page';
+  if (scale) { const ratio = scale; const wmm = e.W * 10 / ratio, hmm = e.H * 10 / ratio; if (wmm > 255 || hmm > 165) { toast(`At that scale the plan is ${Math.round(wmm)} × ${Math.round(hmm)} mm, bigger than the page. Printing it fitted instead.`, 6000); } else { style = `width:${wmm}mm;height:${hmm}mm`; note = `Scale ${scaleName(ratio)} on Letter or A4 landscape, printed at 100% (no "fit to page")`; } }
+  $('#print-root').innerHTML = `<style>@page{size:landscape;margin:10mm}</style><div class="pr-head"><div><h1>${esc(P().name)}</h1><div>${rooms.length} rooms · total floor area ${fmtArea(tot)}</div></div><div class="pr-meta">${esc(note)}<br>${new Date().toLocaleDateString()}</div></div><div class="pr-plan">${e.svg().replace('<svg ', `<svg style="${style}" `)}</div><table class="pr-rooms">${rooms.map(r => `<tr><td>${esc(r.name)}</td><td>${fmtArea(polyArea(r.pts))}</td></tr>`).join('')}</table>`;
+  window.print();
+}
+const scaleName = r => ({ 48: '1/4" = 1\'', 96: '1/8" = 1\'', 24: '1/2" = 1\'', 50: '1:50', 100: '1:100', 200: '1:200' }[r] || '1:' + r);
+function exportCsv() {
+  const rooms = items().filter(o => o.type === 'room'); const u = imperial() ? 'sq ft' : 'm²', lu = imperial() ? 'ft' : 'm', L = cm => imperial() ? +(cm / FT).toFixed(2) : +(cm / 100).toFixed(2);
+  const rows = [['Room', `Area (${u})`, `Perimeter (${lu})`, `Width (${lu})`, `Length (${lu})`, 'Doors', 'Windows'], ...rooms.map(r => { const xs = r.pts.map(p => p[0]), ys = r.pts.map(p => p[1]); return [r.name, areaNum(polyArea(r.pts)), L(perimeter(r.pts)), isRect(r.pts) ? L(Math.max(...xs) - Math.min(...xs)) : '', isRect(r.pts) ? L(Math.max(...ys) - Math.min(...ys)) : '', items().filter(o => o.host === r.id && o.type === 'door').length, items().filter(o => o.host === r.id && o.type === 'window').length]; }), ['Total', +rooms.reduce((s, r) => s + areaNum(polyArea(r.pts)), 0).toFixed(2)]];
+  download(fileBase() + ' rooms.csv', '﻿' + rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\r\n'), 'text/csv');
+}
+
+/* ---------------- home ---------------- */
+async function loadPlans() { ST.plans = (await Store.all()).sort((a, b) => b.updated - a.updated); }
+function showHome(v) { $('#home').classList.toggle('show', v); if (v) drawHome(); }
+function drawHome() {
+  $('#plan-list').innerHTML = ST.plans.length ? ST.plans.map(p => { const rooms = p.items.filter(o => o.type === 'room'); const ua = p.units === 'imperial' ? FT * FT : 10000; return `<div class="pc" data-id="${p.id}"><button class="open" data-act="open"><b>${esc(p.name)}</b><span class="muted small">${rooms.length} rooms · ${(rooms.reduce((s, r) => s + polyArea(r.pts), 0) / ua).toFixed(p.units === 'imperial' ? 0 : 1)} ${p.units === 'imperial' ? 'sq ft' : 'm²'} · ${new Date(p.updated).toLocaleDateString()}</span></button><div class="pc-act"><button data-act="dup" title="Duplicate">⧉</button><button data-act="del" title="Delete">🗑</button></div></div>`; }).join('') : '<p class="muted">No plans yet.</p>';
+}
+async function newPlan(kind) {
+  const p = blankPlan(kind === 'sample' ? 'Sample: two-bedroom apartment' : 'My floor plan');
+  if (kind === 'sample') samplePlan(p);
+  await Store.put(p); await loadPlans(); openPlan(p.id); if (kind !== 'sample') setTool('room');
+}
+function samplePlan(p) {
+  const f = p.units === 'imperial' ? FT : 100 / 3.28084; // design in feet either way
+  const R = (name, x, y, w, h, color) => { const o = { id: uid(), type: 'room', name, pts: [[x * f, y * f], [(x + w) * f, y * f], [(x + w) * f, (y + h) * f], [x * f, (y + h) * f]], color }; p.items.push(o); return o; };
+  const t = p.wall / f; // wall thickness in feet
+  const living = R('Living room', 0, 0, 16, 14, '#fff9db'), kitchen = R('Kitchen', 16 + t, 0, 11 - t, 10, '#e7f5ff'), bath = R('Bathroom', 16 + t, 10 + t, 11 - t, 7, '#ebfbee');
+  const bed1 = R('Primary bedroom', 0, 14 + t, 13, 12.5 - t, '#f3f0ff'), hall = R('Hall', 13 + t, 14 + t, 3 - t, 3, '#f1f3f5'), bed2 = R('Bedroom', 13 + t, 17 + t * 2, 14 - t, 9.5 - t * 2, '#fff0f6');
+  const O = (type, host, edge, posFt, wIn) => p.items.push({ id: uid(), type, host: host.id, edge, pos: posFt * f, w: wIn * (p.units === 'imperial' ? IN : 2.5) });
+  O('door', living, 3, 4, 36); O('window', living, 0, 8, 72); O('opening', living, 1, 5, 48); O('opening', living, 2, 1.25, 28); O('window', kitchen, 0, 5, 48);
+  O('door', bath, 3, 1.25, 28); O('door', bed1, 1, 1.5, 30); p.items[p.items.length - 1].hinge = 'end'; O('window', bed1, 3, 6, 60); O('window', bed1, 2, 6.5, 48); O('door', bed2, 0, 1.25, 28); O('window', bed2, 2, 6.5, 48);
+  const I = (kind, x, y, rot = 0) => { const l = LIBM[kind]; p.items.push({ id: uid(), type: 'item', kind, p: [x * f, y * f], w: l[2], d: l[3], rot }); };
+  I('sofa', 8, 12.2, 180); I('coffee', 8, 9); I('arm', 2.5, 8, 90); I('tv', 8, 1); I('rtable', 13, 4.5);
+  I('bed_q', 6.5, 18.6); I('night', 3.4, 15.8); I('night', 9.6, 15.8); I('ward', 6.5, 25.5, 180); I('bed_s', 24, 22, 90); I('desk', 18, 25.2, 180);
+  I('fridge', 25.2, 1.4); I('stove', 21.5, 1.2); I('ksink', 18.5, 1.1); I('counter', 23.5, 1.1); I('toilet', 25.8, 15.8, 180); I('vanity', 22.5, 15.9, 180); I('tub', 20.5, 12.4); I('washer', 25.4, 12, 0);
+  p.items.push({ id: uid(), type: 'dim', a: [-p.wall, -p.wall], b: [27 * f + p.wall, -p.wall], off: -1.5 * f });
+}
+async function openPlan(id) { const p = ST.plans.find(x => x.id === id); if (!p) return; ST.plan = p; ST.undo = []; ST.redo = []; ST.sel = null; try { localStorage.setItem('fp-last', id); } catch (e) { } showHome(false); setTool('select'); fit(); $('#saved').textContent = 'Saved on this device'; }
+async function importFiles(files) {
+  for (const f of files) { try { const j = JSON.parse(await f.text()); const list = j.app === 'floor-plan' ? (j.plans || [j.plan]) : [j]; for (const p of list) { if (!p || !Array.isArray(p.items)) throw new Error('not a plan'); if (ST.plans.some(x => x.id === p.id)) p.id = uid(); p.updated = Date.now(); await Store.put(p); } await loadPlans(); if (list.length === 1) openPlan(list[0].id); else { toast(`Opened ${list.length} plans`); drawHome(); } } catch (e) { toast(`${f.name} isn't a floor plan file from this app`, 5000); } }
+}
+
+/* ---------------- misc UI ---------------- */
+function toast(m, ms = 2600) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms); }
+function confirmBox(text, ok = 'Delete') { return new Promise(res => { const m = $('#modal'); m.innerHTML = `<div class="dlg"><p>${text}</p><div class="dlg-btns"><button class="btn" data-r="0">Cancel</button><button class="btn danger-fill" data-r="1">${esc(ok)}</button></div></div>`; m.classList.add('show'); m.onclick = e => { const b = e.target.closest('[data-r]'); if (b || e.target === m) { m.classList.remove('show'); res(!!b && b.dataset.r === '1'); } }; }); }
+function bindUI() {
+  $('#tools').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); const f = e.target.closest('[data-drawer]'); if (f) openDrawer($('#' + f.dataset.drawer).classList.contains('show') ? null : f.dataset.drawer); });
+  $('#library').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) placeFurniture(b.dataset.k); });
+  $('#topbar').addEventListener('click', e => {
+    const b = e.target.closest('[data-cmd]'); if (!b) return; const c = b.dataset.cmd, r = $('#canvas').getBoundingClientRect();
+    ({ home: () => showHome(true), undo, redo, fit, zin: () => zoomAt(1.25, r.width / 2, r.height / 2), zout: () => zoomAt(0.8, r.width / 2, r.height / 2), export: () => $('#export-menu').classList.toggle('show'), panel: () => $('#app').classList.toggle('panel-open'), help: showHelp }[c] || (() => { }))();
+  });
+  $('#export-menu').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; $('#export-menu').classList.remove('show'); const x = b.dataset.x; if (x === 'png') exportPng(); if (x === 'svg') exportSvg(); if (x === 'csv') exportCsv(); if (x === 'json') download(fileBase() + '.floorplan.json', JSON.stringify({ app: 'floor-plan', version: 1, plan: P() }), 'application/json'); if (x.startsWith('pdf')) printPlan(+x.split(':')[1] || 0); });
+  document.addEventListener('click', e => { if (!e.target.closest('#export-menu') && !e.target.closest('[data-cmd=export]')) $('#export-menu').classList.remove('show'); });
+  $('#summary').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) { ST.sel = tr.dataset.id; setTool('select'); } });
+  $('#plan-name').addEventListener('click', () => { ST.sel = null; render(); $('#app').classList.add('panel-open'); setTimeout(() => $('#pl-name') && $('#pl-name').focus(), 30); });
+  $('#plan-list').addEventListener('click', async e => { const c = e.target.closest('.pc'), b = e.target.closest('[data-act]'); if (!c || !b) return; const id = c.dataset.id, p = ST.plans.find(x => x.id === id);
+    if (b.dataset.act === 'open') openPlan(id);
+    if (b.dataset.act === 'dup') { const n = clone(p); n.id = uid(); n.name += ' (copy)'; n.updated = Date.now(); await Store.put(n); await loadPlans(); drawHome(); }
+    if (b.dataset.act === 'del' && await confirmBox(`Delete “${esc(p.name)}”? This can't be undone.`)) { await Store.del(id); if (ST.plan && ST.plan.id === id) ST.plan = null; await loadPlans(); drawHome(); } });
+  $('#new-blank').onclick = () => newPlan('blank'); $('#new-sample').onclick = () => newPlan('sample');
+  $('#home-close').onclick = () => { if (P()) showHome(false); };
+  $('#imp').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
+  $('#backup').onclick = async () => download(`Floor plans backup ${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'floor-plan', version: 1, plans: await Store.all() }), 'application/json');
+  document.addEventListener('keydown', onKey);
+}
+function showHelp() {
+  const m = $('#modal'); m.innerHTML = `<div class="dlg wide"><h2>How to draw</h2><table class="keys">
+    <tr><td><b>Room</b> (R)</td><td>Drag a rectangle. Or click one corner and type a size such as <code>12x10</code> or <code>4x3.5m</code>, then Enter.</td></tr>
+    <tr><td><b>Shape</b> (P)</td><td>Click each corner of an L-shaped or angled room. Type a length and Enter to set a side exactly. Click the first corner or press Enter to finish.</td></tr>
+    <tr><td><b>Wall</b> (W)</td><td>Click to start and end walls. Typing a length works here too. Esc to stop.</td></tr>
+    <tr><td><b>Door, window</b> (D, N)</td><td>Click on a wall. Drag along the wall to move. F flips the swing, E swaps the hinge side.</td></tr>
+    <tr><td><b>Measure</b> (M)</td><td>Click two points, then click again to place the dimension line.</td></tr>
+    <tr><td>Lengths</td><td><code>12'6"</code> <code>12-6</code> <code>12.5</code> (feet) · <code>3.5m</code> <code>350cm</code> <code>3500mm</code> · plain numbers use the plan's units</td></tr>
+    <tr><td>Snapping</td><td>Points snap to corners, walls and the grid, at 45° steps. Hold Shift to place freely.</td></tr>
+    <tr><td>Edit</td><td>Select, then drag, use the arrow keys, or type exact sizes in the side panel. Ctrl+D duplicates, Delete removes, Ctrl+Z undoes.</td></tr>
+    <tr><td>View</td><td>Drag the background to move. Scroll or pinch to zoom. Ctrl+0 fits the plan.</td></tr></table>
+    <div class="dlg-btns"><button class="btn" data-r="0">Close</button></div></div>`;
+  m.classList.add('show'); m.onclick = e => { if (e.target.closest('[data-r]') || e.target === m) m.classList.remove('show'); };
+}
+
+async function boot() {
+  await Store.open();
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
+  await loadPlans(); bindCanvas(); bindPanel(); bindUI(); drawLibrary();
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (!f.length) return; if (/image\//.test(f[0].type) && P()) loadBg(f[0]); else importFiles(f); });
+  if (!Store.db) toast('This browser blocks saving, so plans last only until you close the tab. Export them to keep them.', 7000);
+  let last = null; try { last = localStorage.getItem('fp-last'); } catch (e) { }
+  if (ST.plans.length) openPlan(ST.plans.some(p => p.id === last) ? last : ST.plans[0].id); else showHome(true);
+  if (window.innerWidth > 1000) $('#app').classList.add('panel-open');
+}
+boot();
+</script>
+</body>
+</html>
